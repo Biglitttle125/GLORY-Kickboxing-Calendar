@@ -55,6 +55,20 @@ class CalendarValidationTests(unittest.TestCase):
         lines = calendar.build_event(self.event)
         self.assertIn("SUMMARY:GLORY COLLISION 10 | Fighter A vs Fighter B", lines)
 
+
+    def test_fight_card_description_is_included_in_ics(self):
+        event = dict(self.event, description=(
+            "Heavyweight World Title Fight\n"
+            "----------\n"
+            "Kromah vs Plazibat\nChampion | #1"
+        ))
+        lines = calendar.build_event(event)
+        self.assertIn(
+            r"DESCRIPTION:Heavyweight World Title Fight\n----------\n"
+            r"Kromah vs Plazibat\nChampion | #1",
+            lines,
+        )
+
     def test_local_time_converts_to_utc(self):
         lines = calendar.build_event(self.event)
         self.assertIn("DTSTART:20270101T180000Z", lines)
