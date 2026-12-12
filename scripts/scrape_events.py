@@ -309,6 +309,67 @@ def format_fight_card_description(fights: list[dict]) -> str:
         )
     return "\n----------\n".join(sections)
 
+
+def fetch_optional(url: str) -> BeautifulSoup | None:
+    """Fetch an optional official fight-card announcement, ignoring a 404."""
+    response = requests.get(url, headers=HEADERS, timeout=40)
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+    return BeautifulSoup(response.text, "html.parser")
+
+
+def parse_superfight_series(soup: BeautifulSoup) -> list[dict]:
+    """Read additional bouts listed under the official Superfight Series section."""
+    lines = [re.sub(r"\s+", " ", line).strip() for line in soup.get_text("\n").splitlines()]
+    start = next(
+        (i for i, line in enumerate(lines) if "SUPERFIGHT SERIES" in line.upper()),
+        None,
+    )
+    if start is None:
+        return []
+
+    fights: list[dict] = []
+    pending_title: str | None = None
+    for line in lines[start + 1:]:
+        if not line:
+            continue
+        matchup = re.split(r"\s+vs\.?\s+", line, maxsplit=1, flags=re.I)
+        if len(matchup) == 2 and pending_title:
+            fighter1 = re.sub(r"\s*\([^)]*\)", "", matchup[0]).strip(" .")
+            fighter2 = re.sub(r"\s*\([^)]*\)", "", matchup[1]).strip(" .")
+            if fighter1 and fighter2:
+                fights.append({
+                    "title": pending_title,
+                    "fighter1": fighter1,
+                    "fighter2": fighter2,
+                    "rank1": "-",
+                    "rank2": "-",
+                })
+            pending_title = None
+        elif "vs" not in line.casefold():
+            pending_title = line
+
+    return fights
+
+
+def fetch_additional_fights(event_url: str) -> list[dict]:
+    """Find the event's official fight-card announcement and collect extra bouts."""
+    event_slug = urlparse(event_url).path.rstrip("/").split("/")[-1]
+    article_slug = event_slug if event_slug.startswith("glory-") else f"glory-{event_slug}"
+    suffixes = (
+        "fight-card-complete",
+        "fight-card-finalised",
+        "fight-card-finalized",
+        "fight-card-announced",
+    )
+    for suffix in suffixes:
+        article_url = f"https://glorykickboxing.com/news/{article_slug}-{suffix}"
+        article = fetch_optional(article_url)
+        if article is not None:
+            return parse_superfight_series(article)
+    return []
+
 def scrape() -> list[dict]:
     soup = fetch(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
@@ -319,10 +380,24 @@ def scrape() -> list[dict]:
     for event in events:
         detail_soup = fetch(event["url"])
         fights = parse_fight_card(detail_soup)
+        additional_fights = fetch_additional_fights(event["url"])
+        known_matchups = {
+            (fight["fighter1"].casefold(), fight["fighter2"].casefold())
+            for fight in fights
+        }
+        for fight in additional_fights:
+            key = (fight["fighter1"].casefold(), fight["fighter2"].casefold())
+            if key not in known_matchups:
+                fights.append(fight)
+                known_matchups.add(key)
+
         event["fight_card"] = fights
         if fights:
             event["description"] = format_fight_card_description(fights)
-        print(f"{event['event_title']}: extracted {len(fights)} bouts")
+        print(
+            f"{event['event_title']}: extracted {len(fights)} bouts "
+            f"({len(additional_fights)} from official fight-card announcement)"
+        )
 
     return sorted(events, key=lambda event: (event["date"], event["name"].casefold()))
 
