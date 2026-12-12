@@ -145,6 +145,8 @@ class GloryScraperTests(unittest.TestCase):
         html = """
         <article>
           <h1>GLORY COLLISION 10 Fight Card Complete</h1>
+          <p>The tournament matchups launch during the SuperFight Series.</p>
+          <h2>GLORY COLLISION 10 FIGHT CARD</h2>
           <h2>GLORY 110 SUPERFIGHT SERIES</h2>
           <h3>Welterweight Grand Prix Quarter-Final 4</h3>
           <p>Chico Kwasi (47-6-2, 23 KO) vs. Mohammed Hamdi (23-5, 11 KO)</p>
