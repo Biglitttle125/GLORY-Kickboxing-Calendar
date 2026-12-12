@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "docs" / "events.json"
-ICS_PATH = ROOT / "docs" / "calendar.ics"
+ICS_PATH = ROOT / "docs" / "glory-kickboxing.ics"
 REQUIRED = {"id", "name", "date", "start", "venue", "city", "country", "url"}
 
 
@@ -106,6 +106,7 @@ def main() -> None:
         "PRODID:-//Biglitttle125//GLORY Kickboxing Calendar//EN",
         "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
         "X-WR-CALNAME:GLORY Kickboxing",
+        "NAME:GLORY Kickboxing",
         "X-WR-CALDESC:GLORY Kickboxing event schedule",
     ]
     for event in sorted(payload["events"], key=lambda item: (item["date"], item["id"])):
