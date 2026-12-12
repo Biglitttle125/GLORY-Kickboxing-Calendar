@@ -29,9 +29,11 @@ class GloryScraperTests(unittest.TestCase):
         """
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 2)
+        self.assertEqual(events[0]["event_title"], "COLLISION 10")
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
         self.assertEqual(events[0]["venue"], "GelreDome")
         self.assertIsNone(events[0]["start"])
+        self.assertEqual(events[1]["event_title"], "GLORY RIVALS 7")
         self.assertEqual(events[1]["start"], "17:00")
         self.assertEqual(events[1]["timezone"], "UTC")
         self.assertEqual(events[1]["venue"], "Topsportcentrum")
@@ -59,6 +61,7 @@ class GloryScraperTests(unittest.TestCase):
         """
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["event_title"], "GLORY 111")
         self.assertEqual(events[0]["name"], "Demirkapu vs Peposhi")
 
     def test_extracts_artwork_from_heading_class(self):
