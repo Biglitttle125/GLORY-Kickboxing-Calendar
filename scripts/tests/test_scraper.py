@@ -127,19 +127,31 @@ class GloryScraperTests(unittest.TestCase):
         self.assertEqual(fights[2]["title"], "Featherweight Fight")
 
     def test_formats_fight_card_description(self):
-        fights = [{
-            "title": "Heavyweight World Title Fight",
-            "fighter1": "Kromah",
-            "fighter2": "Plazibat",
-            "rank1": "Champion",
-            "rank2": "#1",
-        }]
+        fights = [
+            {
+                "title": "Heavyweight World Title Fight",
+                "fighter1": "Kromah",
+                "fighter2": "Plazibat",
+                "rank1": "Champion",
+                "rank2": "#1",
+            },
+            {
+                "title": "Welterweight Final",
+                "fighter1": "Ouled-Chaib",
+                "fighter2": "Kwasi",
+                "rank1": "Champion",
+                "rank2": "-",
+            },
+        ]
         self.assertEqual(
             scraper.format_fight_card_description(fights),
-            "Heavyweight World Title Fight\n----------\n"
-            "Kromah vs Plazibat\nChampion | #1",
+            "Heavyweight World Title Fight\\n"
+            "--------------------\\n"
+            "• Kromah vs. Plazibat\\nChampion | #1\\n\\n"
+            "Welterweight Final\\n"
+            "--------------------\\n"
+            "• Ouled-Chaib vs. Kwasi\\nChampion | -",
         )
-
 
     def test_extracts_superfight_series_from_official_announcement(self):
         html = """
