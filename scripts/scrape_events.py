@@ -322,10 +322,10 @@ def fetch_optional(url: str) -> BeautifulSoup | None:
 def parse_superfight_series(soup: BeautifulSoup) -> list[dict]:
     """Read additional bouts listed under the official Superfight Series section."""
     lines = [re.sub(r"\s+", " ", line).strip() for line in soup.get_text("\n").splitlines()]
-    card_start = next(
-        (i for i, line in enumerate(lines) if "FIGHT CARD" in line.upper()),
-        None,
-    )
+    card_starts = [
+        i for i, line in enumerate(lines) if "FIGHT CARD" in line.upper()
+    ]
+    card_start = card_starts[-1] if card_starts else None
     if card_start is None:
         return []
     start = next(
