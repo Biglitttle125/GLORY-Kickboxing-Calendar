@@ -202,12 +202,128 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
     return list(found.values())
 
 
+
+def _rank_from_text(value: str) -> str | None:
+    """Normalize GLORY's fighter ranking labels for calendar descriptions."""
+    match = re.search(
+        r"\\bChampion\\b|\\bRank\\s*#?\\s*\\d+\\b|\\bRank\\s*-\\b|(?<!\\w)#\\d+",
+        value,
+        re.I,
+    )
+    if not match:
+        return None
+    label = re.sub(r"^Rank\\s*", "", match.group(0), flags=re.I).strip()
+    return label or "-"
+
+
+def _fighter_rank(heading: Tag) -> str | None:
+    """Find the ranking label inside the smallest single-fighter container."""
+    for parent in heading.parents:
+        if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
+            break
+        if len(parent.find_all("h5")) != 1:
+            continue
+        rank = _rank_from_text(parent.get_text(" ", strip=True))
+        if rank:
+            return rank
+    return None
+
+
+def parse_fight_card(soup: BeautifulSoup) -> list[dict]:
+    """Extract every bout from the event page, including both card sections."""
+    fights: list[dict] = []
+    seen: set[tuple[str, str, str]] = set()
+    headings = soup.find_all("h4")
+
+    for index, heading in enumerate(headings):
+        title = re.sub(r"\\s+", " ", heading.get_text(" ", strip=True)).strip()
+        if not title:
+            continue
+
+        fighter_headings: list[Tag] = []
+        segment_text: list[str] = []
+        for node in heading.next_elements:
+            if isinstance(node, Tag) and node.name == "h4":
+                break
+            if isinstance(node, Tag) and node.name == "h5":
+                fighter_headings.append(node)
+            if isinstance(node, str) and node.strip():
+                segment_text.append(node.strip())
+
+        fighters: list[Tag] = []
+        fighter_names: set[str] = set()
+        for fighter_heading in fighter_headings:
+            fighter_name = re.sub(r"\\s+", " ", fighter_heading.get_text(" ", strip=True)).strip()
+            if fighter_name and fighter_name.casefold() not in fighter_names:
+                fighters.append(fighter_heading)
+                fighter_names.add(fighter_name.casefold())
+            if len(fighters) == 2:
+                break
+        if len(fighters) != 2:
+            continue
+
+        first = re.sub(r"\\s+", " ", fighters[0].get_text(" ", strip=True)).strip()
+        second = re.sub(r"\\s+", " ", fighters[1].get_text(" ", strip=True)).strip()
+        key = (title.casefold(), first.casefold(), second.casefold())
+        if key in seen:
+            continue
+        seen.add(key)
+
+        rank1 = _fighter_rank(fighters[0])
+        rank2 = _fighter_rank(fighters[1])
+        if not rank1 or not rank2:
+            all_ranks = re.findall(
+                r"\\bChampion\\b|\\bRank\\s*#?\\s*\\d+\\b|\\bRank\\s*-\\b|(?<!\\w)#\\d+",
+                " ".join(segment_text),
+                re.I,
+            )
+            normalized = [
+                re.sub(r"^Rank\\s*", "", item, flags=re.I).strip() or "-"
+                for item in all_ranks
+            ]
+            if not rank1 and normalized:
+                rank1 = normalized[0]
+            if not rank2 and len(normalized) > 1:
+                rank2 = normalized[1]
+
+        fights.append({
+            "title": title,
+            "fighter1": first,
+            "fighter2": second,
+            "rank1": rank1 or "-",
+            "rank2": rank2 or "-",
+        })
+
+    return fights
+
+
+def format_fight_card_description(fights: list[dict]) -> str:
+    """Create a readable plain-text description supported by calendar apps."""
+    sections = []
+    for fight in fights:
+        sections.append(
+            f"{fight['title']}\\n"
+            f"----------\\n"
+            f"{fight['fighter1']} vs {fight['fighter2']}\\n"
+            f"{fight.get('rank1') or '-'} | {fight.get('rank2') or '-'}"
+        )
+    return "\\n----------\\n".join(sections)
+
 def scrape() -> list[dict]:
     soup = fetch(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
     print(f"{SOURCE_URL}: {len(events)} upcoming GLORY event listings parsed")
     if not events:
         raise RuntimeError("No upcoming GLORY event listings were parsed; keeping last known data.")
+
+    for event in events:
+        detail_soup = fetch(event["url"])
+        fights = parse_fight_card(detail_soup)
+        event["fight_card"] = fights
+        if fights:
+            event["description"] = format_fight_card_description(fights)
+        print(f"{event['event_title']}: extracted {len(fights)} bouts")
+
     return sorted(events, key=lambda event: (event["date"], event["name"].casefold()))
 
 
