@@ -13,7 +13,8 @@ class CalendarValidationTests(unittest.TestCase):
     def setUp(self):
         self.event = {
             "id": "glory-test-2027-01-01",
-            "name": "GLORY Test Event",
+            "event_title": "GLORY COLLISION 10",
+            "name": "Fighter A vs Fighter B",
             "date": "2027-01-01",
             "start": "19:00",
             "timezone": "Europe/Amsterdam",
@@ -49,6 +50,10 @@ class CalendarValidationTests(unittest.TestCase):
         lines = calendar.build_event(event)
         self.assertTrue(any(line.startswith("DTSTART;VALUE=DATE:") for line in lines))
         self.assertTrue(any(line.startswith("DTEND;VALUE=DATE:") for line in lines))
+
+    def test_ics_summary_includes_event_title_and_fighters(self):
+        lines = calendar.build_event(self.event)
+        self.assertIn("SUMMARY:GLORY COLLISION 10 | Fighter A vs Fighter B", lines)
 
     def test_local_time_converts_to_utc(self):
         lines = calendar.build_event(self.event)
