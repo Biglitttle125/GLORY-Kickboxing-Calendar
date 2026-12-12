@@ -1,0 +1,62 @@
+import importlib.util
+import unittest
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "scrape_events.py"
+SPEC = importlib.util.spec_from_file_location("scrape_events", MODULE_PATH)
+scraper = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(scraper)
+
+
+class GloryScraperTests(unittest.TestCase):
+    def test_parses_event_when_card_contains_multiple_headings(self):
+        html = """
+        <section>
+          <div class="event-card">
+            <p>Dec 12, 2026 GelreDome</p>
+            <h2>Kromah vs Plazibat Kromah vs Plazibat</h2>
+            <h3>Heavyweight World Title Fight</h3>
+          </div>
+          <div class="event-card">
+            <p>Jan 16, 2027 17:00 GMT Topsportcentrum</p>
+            <h2>Smaili vs Afakir</h2>
+          </div>
+        </section>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCES[0])
+        self.assertEqual(len(events), 2)
+        self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
+        self.assertEqual(events[0]["venue"], "GelreDome")
+        self.assertIsNone(events[0]["start"])
+        self.assertEqual(events[1]["start"], "17:00")
+        self.assertEqual(events[1]["timezone"], "UTC")
+        self.assertEqual(events[1]["venue"], "Topsportcentrum")
+
+    def test_ignores_fight_headings_without_event_dates(self):
+        html = """
+        <div>
+          <p>Dec 12, 2026 GelreDome</p>
+          <h2>Kromah vs Plazibat</h2>
+          <h3>Heavyweight World Title Fight</h3>
+        </div>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCES[0])
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
+
+    def test_deduplicates_repeated_accessible_heading_text(self):
+        html = """
+        <div>
+          <p>Feb 6, 2027 17:00 GMT RTM Stage</p>
+          <h2>Demirkapu vs Peposhi Demirkapu vs Peposhi</h2>
+        </div>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCES[0])
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["name"], "Demirkapu vs Peposhi")
+
+
+if __name__ == "__main__":
+    unittest.main()
