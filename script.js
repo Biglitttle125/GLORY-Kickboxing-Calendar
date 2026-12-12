@@ -1,20 +1,52 @@
 const FEED_URL = "https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/docs/calendar.ics";
+const EVENT_DURATION_MS = 3 * 60 * 60 * 1000;
 
 const byId = (id) => document.getElementById(id);
 const safeDate = (value) => {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day));
 };
-const formatDate = (value) => new Intl.DateTimeFormat(undefined, {
-  day: "numeric", month: "short", year: "numeric", timeZone: "UTC"
-}).format(safeDate(value));
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
 
+// Convert a wall-clock event time in its IANA timezone into an absolute instant.
+function eventStartInstant(event) {
+  if (!event.start || !event.timezone) return null;
+  const [year, month, day] = event.date.split("-").map(Number);
+  const [hour, minute] = event.start.split(":").map(Number);
+  const desired = Date.UTC(year, month - 1, day, hour, minute);
+  let guess = desired;
+
+  try {
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: event.timezone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hourCycle: "h23"
+    });
+
+    for (let i = 0; i < 3; i += 1) {
+      const parts = Object.fromEntries(formatter.formatToParts(new Date(guess))
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, Number(part.value)]));
+      const represented = Date.UTC(
+        parts.year, parts.month - 1, parts.day,
+        parts.hour, parts.minute, parts.second
+      );
+      const difference = desired - represented;
+      guess += difference;
+      if (difference === 0) break;
+    }
+    return new Date(guess);
+  } catch {
+    return null;
+  }
+}
+
 function renderEvents(events) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
   const upcoming = sorted.filter((event) => safeDate(event.date) >= new Date(Date.UTC(
     today.getFullYear(), today.getMonth(), today.getDate()
@@ -34,19 +66,26 @@ function renderEvents(events) {
     const day = new Intl.DateTimeFormat(undefined, {day:"2-digit", timeZone:"UTC"}).format(date);
     const year = date.getUTCFullYear();
     const venue = [event.venue, event.city, event.country].filter(Boolean).join(" · ");
+    const startInstant = eventStartInstant(event);
+    const isLive = startInstant !== null
+      && now >= startInstant
+      && now < new Date(startInstant.getTime() + EVENT_DURATION_MS);
     const time = event.start
-      ? `${escapeHtml(event.start)} GMT · confirmed by GLORY`
+      ? `${escapeHtml(event.start)} ${event.timezone === "UTC" ? "GMT" : escapeHtml(event.timezone)} · confirmed by GLORY`
       : "Start time to be confirmed · All-day calendar entry";
+    const liveBadge = isLive
+      ? '<span class="live-badge" role="status"><span class="live-dot" aria-hidden="true"></span>LIVE NOW</span>'
+      : "";
     const link = event.url
       ? `<a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">Event details ↗</a>`
       : "";
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
-      : `<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>`;
-    return `<article class="event-card">
+      : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
+    return `<article class="event-card${isLive ? " is-live" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
-      <div class="event-info"><h3>${escapeHtml(event.name)}</h3><p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p><p class="event-time">${time}</p></div>
+      <div class="event-info"><h3>${escapeHtml(event.name)} ${liveBadge}</h3><p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p><p class="event-time">${time}</p></div>
       ${link}
     </article>`;
   }).join("");
@@ -69,11 +108,13 @@ async function init() {
     const payload = await response.json();
     if (!Array.isArray(payload.events)) throw new Error("The event data format is invalid.");
     renderEvents(payload.events);
+    // Recheck periodically so an already-open page switches to LIVE automatically.
+    window.setInterval(() => renderEvents(payload.events), 30 * 1000);
     byId("last-generated").textContent = payload.generated_at
       ? new Date(payload.generated_at).toLocaleString()
       : "On next build";
   } catch (error) {
-    byId("event-list").innerHTML = `<div class="empty-state">Could not load the event schedule. Please try again later.</div>`;
+    byId("event-list").innerHTML = '<div class="empty-state">Could not load the event schedule. Please try again later.</div>';
     byId("schedule-count").textContent = "Unavailable";
     byId("event-count").textContent = "—";
     byId("upcoming-count").textContent = "—";
