@@ -25,7 +25,7 @@ class GloryScraperTests(unittest.TestCase):
           </div>
         </section>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCES[0])
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
         self.assertEqual(events[0]["venue"], "GelreDome")
@@ -42,7 +42,7 @@ class GloryScraperTests(unittest.TestCase):
           <h3>Heavyweight World Title Fight</h3>
         </div>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCES[0])
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
 
@@ -53,9 +53,29 @@ class GloryScraperTests(unittest.TestCase):
           <h2>Demirkapu vs Peposhi Demirkapu vs Peposhi</h2>
         </div>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCES[0])
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["name"], "Demirkapu vs Peposhi")
+
+    def test_ignores_newsletter_and_fighter_headings(self):
+        html = """
+        <main>
+          <section class="newsletter">
+            <h2>Newsletter</h2>
+            <p>Sign up to receive the latest news.</p>
+          </section>
+          <section class="events">
+            <div class="event-card">
+              <p>Dec 12, 2026 19:00 GMT GelreDome</p>
+              <h2>Kromah vs Plazibat</h2>
+              <h2>Rico Verhoeven</h2>
+            </div>
+          </section>
+        </main>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
 
 
 if __name__ == "__main__":
