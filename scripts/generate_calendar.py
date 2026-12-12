@@ -58,7 +58,7 @@ def validate_event(event: dict, seen: set[str]) -> None:
 def build_event(event: dict) -> list[str]:
     event_date = date.fromisoformat(event["date"])
     uid = f"{event['id']}@glory-kickboxing-calendar"
-    summary = escape_ics(event["name"])
+    summary = escape_ics(f"{event['event_title']} | {event['name']}" if event.get("event_title") else event["name"])
     lines = ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}"]
     if event["start"] is None:
         lines.extend([
