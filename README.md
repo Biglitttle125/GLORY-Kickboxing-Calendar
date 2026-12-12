@@ -2,7 +2,7 @@
 
 A public, automatically published iCalendar feed and website for GLORY Kickboxing events.
 
-> **Data-source note:** This project currently uses a structured, maintainer-controlled event list. GLORY's published terms restrict automated scraping and republication of its content. No scraper is enabled. Automated retrieval can be added if GLORY provides permission, an API, or another authorized feed.
+> **Data source:** GLORY has authorized scraping for this project. The scheduled workflow retrieves event names, dates and venues from GLORY's official events page and supplements confirmed start times from its official tickets page. If retrieval fails or the page structure changes, the workflow stops rather than publishing an empty calendar.
 
 ## Features
 
@@ -11,6 +11,7 @@ A public, automatically published iCalendar feed and website for GLORY Kickboxin
 - Venue-local event times, converted to UTC in the ICS output so calendar apps display the correct local time.
 - All-day entries when a reliable start time has not been announced.
 - Validation that prevents invalid event data from silently producing a broken feed.
+- Automated retrieval from GLORY's official events and tickets pages.
 - GitHub Actions validation and publishing, scheduled every 8 hours.
 
 ## Calendar links
@@ -25,7 +26,7 @@ ICS feed:
 
 ## Adding or updating events
 
-Edit [docs/events.json](docs/events.json). The initial list is intentionally empty; no dates, venues, or fight times are guessed.
+The scheduled workflow refreshes [docs/events.json](docs/events.json) automatically from GLORY's official pages. Manual edits are normally unnecessary.
 
 Timed event example:
 
@@ -52,7 +53,7 @@ If the start time is not confirmed, use `"start": null` and omit `timezone`. Thi
 - `timezone` must be an IANA timezone such as `Europe/Amsterdam` or `Asia/Tokyo`.
 - `url` should be an official event page when available.
 
-After a change is pushed, Actions validates the data, generates the ICS file, and deploys the site. A scheduled run checks and republishes the committed event data every 8 hours; it does not fetch GLORY's website.
+After a change is pushed, Actions retrieves the latest official event information, validates it, generates the ICS file, and deploys the site. The scheduled workflow repeats this process every 8 hours. GLORY labels the ticket-page start times as GMT; these confirmed instants are stored as UTC so calendar apps can display them in each subscriber's local timezone. Events without a confirmed start time are listed as all-day entries.
 
 ## Local validation
 
