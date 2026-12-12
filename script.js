@@ -71,7 +71,7 @@ function renderEvents(events) {
       && now >= startInstant
       && now < new Date(startInstant.getTime() + EVENT_DURATION_MS);
     const visitorLocalTime = startInstant
-      ? startInstant.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZoneName: "short" })
+      ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(startInstant)
       : "";
     const time = event.start
       ? `<span class="event-time-local" title="Your local time: ${escapeHtml(visitorLocalTime)}" aria-label="Venue time: ${escapeHtml(event.start)} ${escapeHtml(event.timezone || "")}; your local time: ${escapeHtml(visitorLocalTime)}">${escapeHtml(event.start)} ${event.timezone === "UTC" ? "GMT" : escapeHtml(event.timezone)} · confirmed by GLORY</span>`
