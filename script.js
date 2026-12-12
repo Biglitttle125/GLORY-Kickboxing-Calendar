@@ -35,7 +35,7 @@ function renderEvents(events) {
     const year = date.getUTCFullYear();
     const venue = [event.venue, event.city, event.country].filter(Boolean).join(" · ");
     const time = event.start
-      ? `${escapeHtml(event.start)} venue local time · ${escapeHtml(event.timezone)}`
+      ? `${escapeHtml(event.start)} GMT · confirmed by GLORY`
       : "Start time to be confirmed · All-day calendar entry";
     const link = event.url
       ? `<a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">Event details ↗</a>`
