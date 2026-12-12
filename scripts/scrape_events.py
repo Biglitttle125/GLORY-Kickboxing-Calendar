@@ -38,7 +38,7 @@ def slug(value: str) -> str:
 
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
     found = {}
-    for heading in soup.find_all(["h2", "h3"]):
+    for heading in soup.find_all("h2"):
         name = heading.get_text(" ", strip=True)
         if not name or name.lower() in {"events", "past events", "tickets"}:
             continue
@@ -47,7 +47,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         for parent in heading.parents:
             if parent.name in {"body", "html"}:
                 break
-            if len(parent.find_all(["h2", "h3"])) == 1 and DATE_RE.search(parent.get_text(" ", strip=True)):
+            if len(parent.find_all("h2")) == 1 and DATE_RE.search(parent.get_text(" ", strip=True)):
                 card = parent
                 break
         if card is None:
@@ -61,7 +61,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         if event_day < date.today():
             continue
 
-        venue = text[match.end():]
+        venue = text[match.end():].split(name, 1)[0]
         venue = re.split(r"\b(?:Tickets|Ticket resale|Watch|Fight Card)\b", venue, maxsplit=1, flags=re.I)[0]
         venue = re.sub(r"\s+", " ", venue).strip(" ·|")
         if not venue or len(name) > 140:
