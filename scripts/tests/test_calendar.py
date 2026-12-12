@@ -58,14 +58,21 @@ class CalendarValidationTests(unittest.TestCase):
 
     def test_fight_card_description_is_included_in_ics(self):
         event = dict(self.event, description=(
-            "Heavyweight World Title Fight\n"
-            "----------\n"
-            "Kromah vs Plazibat\nChampion | #1"
+            "Heavyweight World Title Fight\\n"
+            "--------------------\\n"
+            "• Kromah vs. Plazibat\\nChampion | #1\\n\\n"
+            "Welterweight Final\\n"
+            "--------------------\\n"
+            "• Ouled-Chaib vs. Kwasi\\nChampion | -"
         ))
         lines = calendar.build_event(event)
         self.assertIn(
-            r"DESCRIPTION:Heavyweight World Title Fight\n----------\n"
-            r"Kromah vs Plazibat\nChampion | #1",
+            r"DESCRIPTION:Heavyweight World Title Fight\\n"
+            r"--------------------\\n"
+            r"• Kromah vs. Plazibat\\nChampion | #1\\n\\n"
+            r"Welterweight Final\\n"
+            r"--------------------\\n"
+            r"• Ouled-Chaib vs. Kwasi\\nChampion | -",
             lines,
         )
 
