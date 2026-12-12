@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="A subscription calendar for GLORY Kickboxing events.">
+  <title>GLORY Kickboxing Calendar</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" aria-label="GLORY Kickboxing Calendar home">
+        <span class="brand-mark">G</span>
+        <span>GLORY <span class="muted-brand">KICKBOXING CALENDAR</span></span>
+      </a>
+      <a class="official-link" href="https://glorykickboxing.com/en/events" target="_blank" rel="noopener noreferrer">Official GLORY events ↗</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">THE FIGHT CALENDAR</p>
+      <h1>Never miss a <span>GLORY</span> event.</h1>
+      <p class="hero-copy">A simple calendar feed for GLORY Kickboxing events. Subscribe once and keep your calendar up to date.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="docs/calendar.ics">＋ Subscribe / download ICS</a>
+        <a class="button button-secondary" href="#events">Browse events</a>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Calendar status">
+      <div class="stat-card"><span class="stat-label">EVENTS LISTED</span><strong id="event-count">—</strong></div>
+      <div class="stat-card"><span class="stat-label">UPCOMING</span><strong id="upcoming-count">—</strong></div>
+      <div class="stat-card"><span class="stat-label">LAST GENERATED</span><strong id="last-generated">—</strong></div>
+    </section>
+
+    <section class="subscribe-panel">
+      <div>
+        <p class="eyebrow">CALENDAR SUBSCRIPTION</p>
+        <h2>Add GLORY to your calendar</h2>
+        <p>Use this feed URL in Apple Calendar, Google Calendar, Outlook, or another app that supports iCalendar subscriptions.</p>
+      </div>
+      <div class="feed-url">
+        <code id="feed-url">https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/docs/calendar.ics</code>
+        <button id="copy-url" class="copy-button" type="button">Copy URL</button>
+      </div>
+      <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="events" class="events-section">
+      <div class="section-heading">
+        <div><p class="eyebrow">WHAT'S NEXT</p><h2>Event schedule</h2></div>
+        <span id="schedule-count" class="schedule-count">Loading events…</span>
+      </div>
+      <div id="event-list" class="event-list" aria-live="polite">
+        <div class="empty-state">Loading event schedule…</div>
+      </div>
+    </section>
+
+    <aside class="data-note">
+      <strong>About this calendar</strong>
+      <p>Event information is added from authorized or maintainer-provided data. Event times are shown in the venue's local timezone where confirmed. Unconfirmed start times are listed as all-day events rather than guessed.</p>
+    </aside>
+  </main>
+
+  <footer><span>GLORY Kickboxing Calendar</span><span>Independent community project · Not affiliated with GLORY</span></footer>
+</body>
+</html>
