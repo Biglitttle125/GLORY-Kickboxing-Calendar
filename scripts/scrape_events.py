@@ -206,7 +206,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
 def _rank_from_text(value: str) -> str | None:
     """Normalize GLORY's fighter ranking labels for calendar descriptions."""
     match = re.search(
-        r"\bChampion\b|\bRank\s*#?\s*\d+\b|\bRank\s*-\b|(?<!\w)#\d+",
+        r"\bChampion\b|\bRank\s*#?\s*\d+\b|\bRank\s*-\s*|(?<!\w)#\d+",
         value,
         re.I,
     )
@@ -273,7 +273,7 @@ def parse_fight_card(soup: BeautifulSoup) -> list[dict]:
         rank2 = _fighter_rank(fighters[1])
         if not rank1 or not rank2:
             all_ranks = re.findall(
-                r"\bChampion\b|\bRank\s*#?\s*\d+\b|\bRank\s*-\b|(?<!\w)#\d+",
+                r"\bChampion\b|\bRank\s*#?\s*\d+\b|\bRank\s*-\s*|(?<!\w)#\d+",
                 " ".join(segment_text),
                 re.I,
             )
