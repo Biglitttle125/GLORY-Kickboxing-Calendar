@@ -61,6 +61,20 @@ class GloryScraperTests(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["name"], "Demirkapu vs Peposhi")
 
+    def test_extracts_artwork_from_heading_class(self):
+        html = """
+        <section>
+          <div class="event-card">
+            <div class="heading"><img src="https://glory.pinkyellow.network/assets/c10-web.png" alt=""></div>
+            <p>Dec 12, 2026 19:00 GMT GelreDome</p>
+            <h2>Kromah vs Plazibat</h2>
+            <div class="button-wrapper"><a href="/events/collision-10">WATCH</a></div>
+          </div>
+        </section>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
+        self.assertEqual(events[0]["image"], "https://glory.pinkyellow.network/assets/c10-web.png")
+
     def test_uses_event_details_link_from_button_wrapper(self):
         html = """
         <section>
