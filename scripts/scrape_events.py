@@ -312,7 +312,7 @@ def format_fight_card_description(fights: list[dict]) -> str:
 
 def fetch_optional(url: str) -> BeautifulSoup | None:
     """Fetch an optional official fight-card announcement, ignoring a 404."""
-    response = requests.get(url, headers=HEADERS, timeout=40)
+    response = requests.get(url, headers=HEADERS, timeout=15)
     if response.status_code == 404:
         return None
     response.raise_for_status()
@@ -357,12 +357,7 @@ def fetch_additional_fights(event_url: str) -> list[dict]:
     """Find the event's official fight-card announcement and collect extra bouts."""
     event_slug = urlparse(event_url).path.rstrip("/").split("/")[-1]
     article_slug = event_slug if event_slug.startswith("glory-") else f"glory-{event_slug}"
-    suffixes = (
-        "fight-card-complete",
-        "fight-card-finalised",
-        "fight-card-finalized",
-        "fight-card-announced",
-    )
+    suffixes = ("fight-card-complete",)
     for suffix in suffixes:
         article_url = f"https://glorykickboxing.com/news/{article_slug}-{suffix}"
         article = fetch_optional(article_url)
