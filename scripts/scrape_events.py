@@ -81,6 +81,29 @@ def event_card_for(heading: Tag) -> tuple[Tag, re.Match] | None:
     return None
 
 
+def event_details_url(heading: Tag, source_url: str) -> str | None:
+    """Return the event-specific link from the nearest button-wrapper."""
+    for parent in heading.parents:
+        if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
+            break
+        wrappers = parent.select(".button-wrapper")
+        for wrapper in wrappers:
+            for link in wrapper.find_all("a", href=True):
+                candidate = urljoin(source_url, link["href"])
+                parsed = urlparse(candidate)
+                if (
+                    parsed.scheme in {"http", "https"}
+                    and parsed.netloc == "glorykickboxing.com"
+                    and candidate.rstrip("/") != source_url.rstrip("/")
+                ):
+                    return candidate
+        # Do not climb into a container that holds multiple event headings:
+        # that could associate this event with a neighbouring event's button.
+        if len(parent.find_all("h2")) > 1:
+            break
+    return None
+
+
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
@@ -113,17 +136,11 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         if not venue or len(name) > 140:
             continue
 
-        event_url = source_url
-        for link in [heading, *heading.find_all("a"), *card.find_all("a")]:
-            href = link.get("href") if isinstance(link, Tag) else None
-            if not href:
-                continue
-            candidate = urljoin(source_url, href)
-            parsed = urlparse(candidate)
-            if parsed.scheme in {"http", "https"} and parsed.netloc == "glorykickboxing.com":
-                if candidate.rstrip("/") != source_url.rstrip("/"):
-                    event_url = candidate
-                    break
+        event_url = event_details_url(heading, source_url)
+        if not event_url:
+            raise RuntimeError(
+                f"Could not find an event-specific link in the button-wrapper for: {name}"
+            )
 
         item = {
             "id": f"glory-{event_day.isoformat()}-{slug(name)}",
