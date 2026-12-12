@@ -104,6 +104,40 @@ def event_details_url(heading: Tag, source_url: str) -> str | None:
     return None
 
 
+def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
+    """Extract the event artwork, preferring an image inside the heading block."""
+    heading_block = heading.find_parent(
+        class_=lambda value: value and "heading" in value.split()
+    )
+    candidates = []
+    if heading_block:
+        candidates.extend(heading_block.select("img"))
+    candidates.extend(card.select(".heading img, img"))
+    seen = set()
+    for image in candidates:
+        if id(image) in seen:
+            continue
+        seen.add(id(image))
+        raw = (
+            image.get("src")
+            or image.get("data-src")
+            or image.get("data-lazy-src")
+            or image.get("data-original")
+        )
+        if not raw and image.get("srcset"):
+            raw = str(image["srcset"]).split(",")[0].strip().split(" ")[0]
+        if not raw:
+            continue
+        candidate = urljoin(source_url, str(raw))
+        parsed = urlparse(candidate)
+        if (
+            parsed.scheme in {"http", "https"}
+            and parsed.hostname in {"glory.pinkyellow.network", "glorykickboxing.com"}
+        ):
+            return candidate
+    return None
+
+
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
@@ -142,6 +176,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
                 f"Could not find an event-specific link in the button-wrapper for: {name}"
             )
 
+        image_url = event_image_url(heading, card, source_url)
         item = {
             "id": f"glory-{event_day.isoformat()}-{slug(name)}",
             "name": name,
@@ -152,6 +187,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             "city": "",
             "country": "",
             "url": event_url,
+            "image": image_url,
             "description": "Event information retrieved from GLORY's official Watch page.",
             "source": source_url,
         }
