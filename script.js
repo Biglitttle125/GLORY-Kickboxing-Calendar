@@ -70,8 +70,11 @@ function renderEvents(events) {
     const isLive = startInstant !== null
       && now >= startInstant
       && now < new Date(startInstant.getTime() + EVENT_DURATION_MS);
+    const visitorLocalTime = startInstant
+      ? startInstant.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short", timeZoneName: "short" })
+      : "";
     const time = event.start
-      ? `${escapeHtml(event.start)} ${event.timezone === "UTC" ? "GMT" : escapeHtml(event.timezone)} · confirmed by GLORY`
+      ? `<span class="event-time-local" title="Your local time: ${escapeHtml(visitorLocalTime)}" aria-label="Venue time: ${escapeHtml(event.start)} ${escapeHtml(event.timezone || "")}; your local time: ${escapeHtml(visitorLocalTime)}">${escapeHtml(event.start)} ${event.timezone === "UTC" ? "GMT" : escapeHtml(event.timezone)} · confirmed by GLORY</span>`
       : "Start time to be confirmed · All-day calendar entry";
     const liveBadge = isLive
       ? '<span class="live-badge" role="status"><span class="live-dot" aria-hidden="true"></span>LIVE NOW</span>'
