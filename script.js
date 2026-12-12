@@ -67,9 +67,25 @@ function renderEvents(events) {
     const year = date.getUTCFullYear();
     const venue = [event.venue, event.city, event.country].filter(Boolean).join(" · ");
     const startInstant = eventStartInstant(event);
+    const eventEndInstant = startInstant
+      ? new Date(startInstant.getTime() + EVENT_DURATION_MS)
+      : null;
     const isLive = startInstant !== null
       && now >= startInstant
-      && now < new Date(startInstant.getTime() + EVENT_DURATION_MS);
+      && now < eventEndInstant;
+    const isEnded = eventEndInstant !== null && now >= eventEndInstant;
+    const elapsedMinutes = isEnded
+      ? Math.floor((now.getTime() - eventEndInstant.getTime()) / 60000)
+      : 0;
+    const endedLabel = elapsedMinutes < 60
+      ? `ENDED ${elapsedMinutes} MINUTES AGO`
+      : (() => {
+          const hours = Math.floor(elapsedMinutes / 60);
+          const minutes = elapsedMinutes % 60;
+          return minutes
+            ? `ENDED ${hours}H ${minutes}M AGO`
+            : `ENDED ${hours} ${hours === 1 ? "HOUR" : "HOURS"} AGO`;
+        })();
     const visitorLocalTime = startInstant
       ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(startInstant)
       : "";
@@ -78,14 +94,16 @@ function renderEvents(events) {
       : "Start time to be confirmed · All-day calendar entry";
     const liveBadge = isLive
       ? '<span class="live-badge" role="status"><span class="live-dot" aria-hidden="true"></span>LIVE NOW</span>'
-      : "";
+      : isEnded
+        ? `<span class="ended-badge" role="status">${endedLabel}</span>`
+        : "";
     const link = event.url
       ? `<a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">Event details ↗</a>`
       : "";
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
       : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
-    return `<article class="event-card${isLive ? " is-live" : ""}">
+    return `<article class="event-card${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
       <div class="event-info"><h3>${escapeHtml(event.name)} ${liveBadge}</h3><p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p><p class="event-time">${time}</p></div>
