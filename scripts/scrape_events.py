@@ -177,8 +177,11 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             )
 
         image_url = event_image_url(heading, card, source_url)
+        event_slug = urlparse(event_url).path.rstrip("/").split("/")[-1]
+        event_title = re.sub(r"[-_]+", " ", event_slug).upper()
         item = {
             "id": f"glory-{event_day.isoformat()}-{slug(name)}",
+            "event_title": event_title,
             "name": name,
             "date": event_day.isoformat(),
             "start": match.group("time"),
