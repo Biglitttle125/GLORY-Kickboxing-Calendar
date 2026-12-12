@@ -64,3 +64,17 @@ footer{border-top:1px solid var(--line);padding:22px 24px;display:flex;justify-c
 .event-artwork-placeholder span{font-size:22px;font-weight:900;font-style:italic;letter-spacing:-.06em;color:#fff;opacity:.75}
 @media(max-width:760px){.event-card{grid-template-columns:76px 132px minmax(0,1fr);gap:13px}.event-link{grid-column:3}.event-info h3{font-size:14px}}
 @media(max-width:520px){.event-card{grid-template-columns:66px minmax(0,1fr);gap:12px}.event-artwork{grid-column:2;grid-row:1;width:100%;max-width:220px}.event-info{grid-column:1 / -1}.event-link{grid-column:1 / -1}.event-date{grid-row:1}}
+
+
+/* Live event indicator */
+.event-info h3{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.live-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid rgba(255,77,91,.28);border-radius:999px;background:rgba(255,77,91,.10);color:#ff727d;font-size:9px;font-weight:800;letter-spacing:.11em;line-height:1.5;white-space:nowrap;vertical-align:middle}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#ff4d5b;box-shadow:0 0 0 0 rgba(255,77,91,.65);animation:live-pulse 1.6s ease-out infinite}
+.event-card.is-live{border-color:rgba(255,77,91,.38)}
+.event-card.is-live:hover{border-color:rgba(255,77,91,.65)}
+@keyframes live-pulse{
+  0%{box-shadow:0 0 0 0 rgba(255,77,91,.65);opacity:1}
+  70%{box-shadow:0 0 0 6px rgba(255,77,91,0);opacity:.9}
+  100%{box-shadow:0 0 0 0 rgba(255,77,91,0);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.live-dot{animation:none}}
