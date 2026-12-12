@@ -3,6 +3,9 @@ name: Refresh and publish GLORY calendar
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/calendar.ics"
+      - "docs/events.json"
   workflow_dispatch:
   schedule:
     - cron: "0 */8 * * *"
@@ -46,6 +49,8 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
