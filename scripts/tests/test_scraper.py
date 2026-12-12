@@ -18,10 +18,12 @@ class GloryScraperTests(unittest.TestCase):
             <p>Dec 12, 2026 GelreDome</p>
             <h2>Kromah vs Plazibat Kromah vs Plazibat</h2>
             <h3>Heavyweight World Title Fight</h3>
+            <div class="button-wrapper"><a href="/events/collision-10">WATCH</a></div>
           </div>
           <div class="event-card">
             <p>Jan 16, 2027 17:00 GMT Topsportcentrum</p>
             <h2>Smaili vs Afakir</h2>
+            <div class="button-wrapper"><a href="/events/glory-rivals-7">COMING SOON</a></div>
           </div>
         </section>
         """
@@ -40,6 +42,7 @@ class GloryScraperTests(unittest.TestCase):
           <p>Dec 12, 2026 GelreDome</p>
           <h2>Kromah vs Plazibat</h2>
           <h3>Heavyweight World Title Fight</h3>
+          <div class="button-wrapper"><a href="/events/collision-10">WATCH</a></div>
         </div>
         """
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
@@ -51,6 +54,7 @@ class GloryScraperTests(unittest.TestCase):
         <div>
           <p>Feb 6, 2027 17:00 GMT RTM Stage</p>
           <h2>Demirkapu vs Peposhi Demirkapu vs Peposhi</h2>
+          <div class="button-wrapper"><a href="/events/glory-111">COMING SOON</a></div>
         </div>
         """
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
@@ -84,6 +88,7 @@ class GloryScraperTests(unittest.TestCase):
               <p>Dec 12, 2026 19:00 GMT GelreDome</p>
               <h2>Kromah vs Plazibat</h2>
               <h2>Rico Verhoeven</h2>
+              <div class="button-wrapper"><a href="/events/collision-10">WATCH</a></div>
             </div>
           </section>
         </main>
