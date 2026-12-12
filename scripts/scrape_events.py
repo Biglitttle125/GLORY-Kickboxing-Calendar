@@ -70,7 +70,7 @@ def event_card_for(heading: Tag) -> Tag | None:
 
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
     found: dict[tuple[str, str], dict] = {}
-    for heading in soup.find_all(["h2", "h3"]):
+    for heading in soup.find_all("h2"):
         name = clean_heading(heading)
         if not name or name.casefold() in {"events", "past events", "tickets"}:
             continue
