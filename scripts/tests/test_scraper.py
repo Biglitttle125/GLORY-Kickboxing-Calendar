@@ -93,6 +93,53 @@ class GloryScraperTests(unittest.TestCase):
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(events[0]["url"], "https://glorykickboxing.com/events/collision-10")
 
+
+    def test_extracts_all_fights_and_rankings_from_event_page(self):
+        html = """
+        <section id="main-card">
+          <h4>Heavyweight World Title Fight</h4>
+          <div class="fighter"><h5>Kromah</h5><span>Champion</span></div>
+          <span>vs</span>
+          <div class="fighter"><h5>Plazibat</h5><span>Rank#1</span></div>
+          <h4>Welterweight Final</h4>
+          <div class="fighter"><h5>Ouled-Chaib</h5><span>Rank-</span></div>
+          <span>vs</span>
+          <div class="fighter"><h5>Kwasi</h5><span>Champion</span></div>
+        </section>
+        <section id="superfight-series">
+          <h4>Featherweight Fight</h4>
+          <div class="fighter"><h5>Fighter A</h5><span>Rank#3</span></div>
+          <span>vs</span>
+          <div class="fighter"><h5>Fighter B</h5><span>Rank#4</span></div>
+        </section>
+        """
+        fights = scraper.parse_fight_card(BeautifulSoup(html, "html.parser"))
+        self.assertEqual(len(fights), 3)
+        self.assertEqual(fights[0], {
+            "title": "Heavyweight World Title Fight",
+            "fighter1": "Kromah",
+            "fighter2": "Plazibat",
+            "rank1": "Champion",
+            "rank2": "#1",
+        })
+        self.assertEqual(fights[1]["rank1"], "-")
+        self.assertEqual(fights[1]["rank2"], "Champion")
+        self.assertEqual(fights[2]["title"], "Featherweight Fight")
+
+    def test_formats_fight_card_description(self):
+        fights = [{
+            "title": "Heavyweight World Title Fight",
+            "fighter1": "Kromah",
+            "fighter2": "Plazibat",
+            "rank1": "Champion",
+            "rank2": "#1",
+        }]
+        self.assertEqual(
+            scraper.format_fight_card_description(fights),
+            "Heavyweight World Title Fight\n----------\n"
+            "Kromah vs Plazibat\nChampion | #1",
+        )
+
     def test_ignores_newsletter_and_fighter_headings(self):
         html = """
         <main>
