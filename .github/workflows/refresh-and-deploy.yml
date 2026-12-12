@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths-ignore:
+      - "docs/glory-kickboxing.ics"
       - "docs/calendar.ics"
       - "docs/events.json"
   workflow_dispatch:
