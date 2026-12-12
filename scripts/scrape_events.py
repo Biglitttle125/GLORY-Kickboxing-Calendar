@@ -206,13 +206,13 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
 def _rank_from_text(value: str) -> str | None:
     """Normalize GLORY's fighter ranking labels for calendar descriptions."""
     match = re.search(
-        r"\\bChampion\\b|\\bRank\\s*#?\\s*\\d+\\b|\\bRank\\s*-\\b|(?<!\\w)#\\d+",
+        r"\bChampion\b|\bRank\s*#?\s*\d+\b|\bRank\s*-\b|(?<!\w)#\d+",
         value,
         re.I,
     )
     if not match:
         return None
-    label = re.sub(r"^Rank\\s*", "", match.group(0), flags=re.I).strip()
+    label = re.sub(r"^Rank\s*", "", match.group(0), flags=re.I).strip()
     return label or "-"
 
 
@@ -236,7 +236,7 @@ def parse_fight_card(soup: BeautifulSoup) -> list[dict]:
     headings = soup.find_all("h4")
 
     for index, heading in enumerate(headings):
-        title = re.sub(r"\\s+", " ", heading.get_text(" ", strip=True)).strip()
+        title = re.sub(r"\s+", " ", heading.get_text(" ", strip=True)).strip()
         if not title:
             continue
 
@@ -253,7 +253,7 @@ def parse_fight_card(soup: BeautifulSoup) -> list[dict]:
         fighters: list[Tag] = []
         fighter_names: set[str] = set()
         for fighter_heading in fighter_headings:
-            fighter_name = re.sub(r"\\s+", " ", fighter_heading.get_text(" ", strip=True)).strip()
+            fighter_name = re.sub(r"\s+", " ", fighter_heading.get_text(" ", strip=True)).strip()
             if fighter_name and fighter_name.casefold() not in fighter_names:
                 fighters.append(fighter_heading)
                 fighter_names.add(fighter_name.casefold())
@@ -262,8 +262,8 @@ def parse_fight_card(soup: BeautifulSoup) -> list[dict]:
         if len(fighters) != 2:
             continue
 
-        first = re.sub(r"\\s+", " ", fighters[0].get_text(" ", strip=True)).strip()
-        second = re.sub(r"\\s+", " ", fighters[1].get_text(" ", strip=True)).strip()
+        first = re.sub(r"\s+", " ", fighters[0].get_text(" ", strip=True)).strip()
+        second = re.sub(r"\s+", " ", fighters[1].get_text(" ", strip=True)).strip()
         key = (title.casefold(), first.casefold(), second.casefold())
         if key in seen:
             continue
@@ -273,12 +273,12 @@ def parse_fight_card(soup: BeautifulSoup) -> list[dict]:
         rank2 = _fighter_rank(fighters[1])
         if not rank1 or not rank2:
             all_ranks = re.findall(
-                r"\\bChampion\\b|\\bRank\\s*#?\\s*\\d+\\b|\\bRank\\s*-\\b|(?<!\\w)#\\d+",
+                r"\bChampion\b|\bRank\s*#?\s*\d+\b|\bRank\s*-\b|(?<!\w)#\d+",
                 " ".join(segment_text),
                 re.I,
             )
             normalized = [
-                re.sub(r"^Rank\\s*", "", item, flags=re.I).strip() or "-"
+                re.sub(r"^Rank\s*", "", item, flags=re.I).strip() or "-"
                 for item in all_ranks
             ]
             if not rank1 and normalized:
@@ -302,12 +302,12 @@ def format_fight_card_description(fights: list[dict]) -> str:
     sections = []
     for fight in fights:
         sections.append(
-            f"{fight['title']}\\n"
-            f"----------\\n"
-            f"{fight['fighter1']} vs {fight['fighter2']}\\n"
+            f"{fight['title']}\n"
+            f"----------\n"
+            f"{fight['fighter1']} vs {fight['fighter2']}\n"
             f"{fight.get('rank1') or '-'} | {fight.get('rank2') or '-'}"
         )
-    return "\\n----------\\n".join(sections)
+    return "\n----------\n".join(sections)
 
 def scrape() -> list[dict]:
     soup = fetch(SOURCE_URL)
