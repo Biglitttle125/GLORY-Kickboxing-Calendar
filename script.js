@@ -1,4 +1,4 @@
-const FEED_URL = "https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/docs/calendar.ics";
+const FEED_URL = "https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/docs/glory-kickboxing.ics";
 const EVENT_DURATION_MS = 3 * 60 * 60 * 1000;
 
 const byId = (id) => document.getElementById(id);
