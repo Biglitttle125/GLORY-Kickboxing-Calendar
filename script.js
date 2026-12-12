@@ -82,13 +82,14 @@ function renderEvents(events) {
     const link = event.url
       ? `<a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">Event details ↗</a>`
       : "";
+    const eventTitle = event.event_title || "GLORY EVENT";
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
       : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
     return `<article class="event-card${isLive ? " is-live" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
-      <div class="event-info"><h3>${escapeHtml(event.name)} ${liveBadge}</h3><p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p><p class="event-time">${time}</p></div>
+      <div class="event-info"><h3><span class="event-title">${escapeHtml(eventTitle)}</span><span class="event-title-separator"> | </span><span class="event-matchup">${escapeHtml(event.name)}</span> ${liveBadge}</h3><p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p><p class="event-time">${time}</p></div>
       ${link}
     </article>`;
   }).join("");
