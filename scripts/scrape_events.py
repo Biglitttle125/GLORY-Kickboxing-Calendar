@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Retrieve upcoming event facts from GLORY's authorized public pages.
-
-The parser deliberately uses event headings plus nearby date/venue text instead
-of assuming a particular card wrapper or a fixed number of headings per card.
-"""
+"""Retrieve upcoming GLORY event listings from the authorized Watch page."""
 from __future__ import annotations
 
 import json
@@ -19,11 +15,7 @@ from bs4 import BeautifulSoup, Tag
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "docs" / "events.json"
-SOURCES = (
-    "https://glorykickboxing.com/en/events",
-    "https://glorykickboxing.com/watch",
-    "https://glorykickboxing.com/tickets",
-)
+SOURCE_URL = "https://glorykickboxing.com/watch"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; GLORY-Kickboxing-Calendar/1.0; authorized event schedule retrieval)"
 }
@@ -47,7 +39,6 @@ def slug(value: str) -> str:
 
 def clean_heading(heading: Tag) -> str:
     name = re.sub(r"\s+", " ", heading.get_text(" ", strip=True)).strip()
-    # Some GLORY card layouts repeat the accessible title inside the same h2.
     words = name.split()
     if len(words) >= 2 and len(words) % 2 == 0:
         midpoint = len(words) // 2
@@ -56,15 +47,37 @@ def clean_heading(heading: Tag) -> str:
     return name
 
 
-def event_card_for(heading: Tag) -> Tag | None:
-    # Pick the nearest ancestor containing a date, not a wrapper selected by
-    # brittle assumptions such as "exactly one h2 in this element".
+def event_card_for(heading: Tag) -> tuple[Tag, re.Match] | None:
+    """Find a local card where a date/venue precedes its first event heading.
+
+    Requiring the date to precede the heading prevents page sections such as
+    the Newsletter from borrowing a date from a later event listing. Requiring
+    the heading to be the first h2 after that date prevents fighter/content
+    headings inside a card from becoming separate calendar events.
+    """
     for parent in heading.parents:
         if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
             break
-        text = parent.get_text(" ", strip=True)
-        if DATE_RE.search(text):
-            return parent
+        text = re.sub(r"\s+", " ", parent.get_text(" ", strip=True))
+        match = DATE_RE.search(text)
+        if not match:
+            continue
+
+        heading_text = clean_heading(heading)
+        heading_position = text.casefold().find(heading_text.casefold(), match.end())
+        if heading_position < 0 or heading_position - match.end() > 180:
+            continue
+
+        first_heading = None
+        for candidate in parent.find_all("h2"):
+            candidate_name = clean_heading(candidate)
+            candidate_position = text.casefold().find(candidate_name.casefold(), match.end())
+            if candidate_position >= 0:
+                first_heading = candidate
+                break
+
+        if first_heading is heading:
+            return parent, match
     return None
 
 
@@ -72,18 +85,15 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
         name = clean_heading(heading)
-        if not name or name.casefold() in {"events", "past events", "tickets"}:
+        if not name or name.casefold() in {"events", "past events", "tickets", "newsletter"}:
             continue
 
-        card = event_card_for(heading)
-        if card is None:
+        result = event_card_for(heading)
+        if result is None:
             continue
+        card, match = result
 
         text = re.sub(r"\s+", " ", card.get_text(" ", strip=True))
-        match = DATE_RE.search(text)
-        if not match:
-            continue
-
         try:
             event_day = datetime.strptime(match.group("date"), "%b %d, %Y").date()
         except ValueError:
@@ -91,14 +101,14 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         if event_day < date.today():
             continue
 
-        # Venue is the text between the date/time and this event's heading.
         heading_position = text.casefold().find(name.casefold(), match.end())
         if heading_position < 0:
-            # Some pages render a title with accessibility text variations.
-            heading_position = match.end()
+            continue
         venue = text[match.end():heading_position]
-        venue = re.split(r"\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\b",
-                         venue, maxsplit=1, flags=re.I)[0]
+        venue = re.split(
+            r"\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\b",
+            venue, maxsplit=1, flags=re.I
+        )[0]
         venue = re.sub(r"\s+", " ", venue).strip(" ·|")
         if not venue or len(name) > 140:
             continue
@@ -111,7 +121,6 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             candidate = urljoin(source_url, href)
             parsed = urlparse(candidate)
             if parsed.scheme in {"http", "https"} and parsed.netloc == "glorykickboxing.com":
-                # Prefer a specific event detail link over a generic source page.
                 if candidate.rstrip("/") != source_url.rstrip("/"):
                     event_url = candidate
                     break
@@ -126,7 +135,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             "city": "",
             "country": "",
             "url": event_url,
-            "description": "Event information retrieved from GLORY's official website.",
+            "description": "Event information retrieved from GLORY's official Watch page.",
             "source": source_url,
         }
         key = (item["date"], slug(name))
@@ -138,53 +147,24 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
 
 
 def scrape() -> list[dict]:
-    merged: dict[tuple[str, str], dict] = {}
-    diagnostics = []
-    errors = []
-
-    for source_url in SOURCES:
-        try:
-            soup = fetch(source_url)
-            parsed = parse_page(soup, source_url)
-            diagnostics.append(f"{source_url}: {len(parsed)} upcoming event cards parsed")
-            for event in parsed:
-                key = (event["date"], slug(event["name"]))
-                current = merged.get(key)
-                if current is None:
-                    merged[key] = event
-                else:
-                    # Prefer the richer listing (start time and specific event URL).
-                    for field in ("start", "timezone"):
-                        if event.get(field):
-                            current[field] = event[field]
-                    if event.get("venue"):
-                        current["venue"] = event["venue"]
-                    if event.get("url") and event["url"] != source_url:
-                        current["url"] = event["url"]
-        except Exception as exc:
-            errors.append(f"{source_url}: {type(exc).__name__}: {exc}")
-            diagnostics.append(f"{source_url}: FAILED ({type(exc).__name__}: {exc})")
-
-    for line in diagnostics:
-        print(line)
-
-    if not merged:
-        details = "; ".join(errors) if errors else "pages returned no recognizable upcoming event cards"
-        raise RuntimeError(f"No upcoming events were parsed; keeping last known data. Details: {details}")
-
-    return sorted(merged.values(), key=lambda event: (event["date"], event["name"].casefold()))
+    soup = fetch(SOURCE_URL)
+    events = parse_page(soup, SOURCE_URL)
+    print(f"{SOURCE_URL}: {len(events)} upcoming GLORY event listings parsed")
+    if not events:
+        raise RuntimeError("No upcoming GLORY event listings were parsed; keeping last known data.")
+    return sorted(events, key=lambda event: (event["date"], event["name"].casefold()))
 
 
 def main() -> None:
     events = scrape()
     payload = {
         "schema_version": 1,
-        "source": "GLORY official events, watch and tickets pages (authorized scraping)",
+        "source": "GLORY official Watch page (authorized scraping)",
         "events": events,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
     }
     DATA_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Retrieved {len(events)} unique upcoming GLORY events.")
+    print(f"Retrieved {len(events)} upcoming GLORY events.")
 
 
 if __name__ == "__main__":
