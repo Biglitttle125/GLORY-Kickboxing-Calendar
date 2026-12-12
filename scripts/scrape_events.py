@@ -303,9 +303,9 @@ def format_fight_card_description(fights: list[dict]) -> str:
     for fight in fights:
         sections.append(
             f"{fight['title']}\n"
-            f"----------\n"
-            f"- {fight['fighter1']} vs {fight['fighter2']}\n"
-            f"  {fight.get('rank1') or '-'} | {fight.get('rank2') or '-'}"
+            f"--------------------\n"
+            f"• {fight['fighter1']} vs. {fight['fighter2']}\n"
+            f"{fight.get('rank1') or '-'} | {fight.get('rank2') or '-'}"
         )
     return "\n\n".join(sections)
 
