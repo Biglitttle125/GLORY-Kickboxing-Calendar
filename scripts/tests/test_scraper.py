@@ -140,6 +140,29 @@ class GloryScraperTests(unittest.TestCase):
             "Kromah vs Plazibat\nChampion | #1",
         )
 
+
+    def test_extracts_superfight_series_from_official_announcement(self):
+        html = """
+        <article>
+          <h1>GLORY COLLISION 10 Fight Card Complete</h1>
+          <h2>GLORY 110 SUPERFIGHT SERIES</h2>
+          <h3>Welterweight Grand Prix Quarter-Final 4</h3>
+          <p>Chico Kwasi (47-6-2, 23 KO) vs. Mohammed Hamdi (23-5, 11 KO)</p>
+          <h3>Welterweight Reserve Fight</h3>
+          <p>Hamicha (43-2, 31 KO) vs. Nikola Todorovic (32-4, 17 KO)</p>
+        </article>
+        """
+        fights = scraper.parse_superfight_series(BeautifulSoup(html, "html.parser"))
+        self.assertEqual(len(fights), 2)
+        self.assertEqual(fights[0], {
+            "title": "Welterweight Grand Prix Quarter-Final 4",
+            "fighter1": "Chico Kwasi",
+            "fighter2": "Mohammed Hamdi",
+            "rank1": "-",
+            "rank2": "-",
+        })
+        self.assertEqual(fights[1]["title"], "Welterweight Reserve Fight")
+
     def test_ignores_newsletter_and_fighter_headings(self):
         html = """
         <main>
