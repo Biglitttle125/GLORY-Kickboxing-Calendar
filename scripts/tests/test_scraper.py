@@ -47,7 +47,7 @@ class GloryScraperTests(unittest.TestCase):
           <div class="button-wrapper"><a href="/events/collision-10">WATCH</a></div>
         </div>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
 
@@ -72,7 +72,7 @@ class GloryScraperTests(unittest.TestCase):
           <div class="button-wrapper"><a href="/events/glory-111">COMING SOON</a></div>
         </div>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["event_title"], "GLORY 111")
         self.assertEqual(events[0]["name"], "Demirkapu vs Peposhi")
@@ -88,7 +88,7 @@ class GloryScraperTests(unittest.TestCase):
           </div>
         </section>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(events[0]["image"], "https://glory.pinkyellow.network/assets/c10-web.png")
 
     def test_uses_event_details_link_from_button_wrapper(self):
@@ -103,7 +103,7 @@ class GloryScraperTests(unittest.TestCase):
           </div>
         </section>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(events[0]["url"], "https://glorykickboxing.com/events/collision-10")
 
 
@@ -207,7 +207,7 @@ class GloryScraperTests(unittest.TestCase):
           </section>
         </main>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
 
