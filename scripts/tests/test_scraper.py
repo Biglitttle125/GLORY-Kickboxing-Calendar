@@ -1,6 +1,5 @@
 import importlib.util
 import unittest
-from datetime import date
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -28,7 +27,7 @@ class GloryScraperTests(unittest.TestCase):
           </div>
         </section>
         """
-        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["event_title"], "COLLISION 10")
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
@@ -50,6 +49,19 @@ class GloryScraperTests(unittest.TestCase):
         """
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL, reference_date=date(2026, 12, 1))
         self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
+
+    def test_includes_past_events_still_listed_on_watch_page(self):
+        html = """
+        <div class="event-card">
+          <p>Dec 12, 2026 19:00 GMT GelreDome</p>
+          <h2>Kromah vs Plazibat</h2>
+          <div class="button-wrapper"><a href="/events/collision-10">WATCH</a></div>
+        </div>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["date"], "2026-12-12")
         self.assertEqual(events[0]["name"], "Kromah vs Plazibat")
 
     def test_deduplicates_repeated_accessible_heading_text(self):
