@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Retrieve upcoming GLORY event listings from the authorized Watch page."""
+"""Retrieve all GLORY event listings from the authorized Watch page."""
 from __future__ import annotations
 
 import json
 import re
 import sys
 import unicodedata
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -138,11 +138,9 @@ def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
     return None
 
 
-def parse_page(
-    soup: BeautifulSoup, source_url: str, reference_date: date | None = None
-) -> list[dict]:
-    """Parse event listings, using an injectable date for deterministic tests."""
-    current_date = reference_date or date.today()
+def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
+    """Parse all event listings shown on the official Watch page."""
+
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
         name = clean_heading(heading)
@@ -159,9 +157,6 @@ def parse_page(
             event_day = datetime.strptime(match.group("date"), "%b %d, %Y").date()
         except ValueError:
             continue
-        if event_day < current_date:
-            continue
-
         heading_position = text.casefold().find(name.casefold(), match.end())
         if heading_position < 0:
             continue
@@ -381,9 +376,9 @@ def fetch_additional_fights(event_url: str) -> list[dict]:
 def scrape() -> list[dict]:
     soup = fetch(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
-    print(f"{SOURCE_URL}: {len(events)} upcoming GLORY event listings parsed")
+    print(f"{SOURCE_URL}: {len(events)} GLORY event listings parsed")
     if not events:
-        raise RuntimeError("No upcoming GLORY event listings were parsed; keeping last known data.")
+        raise RuntimeError("No GLORY event listings were parsed; keeping last known data.")
 
     for event in events:
         detail_soup = fetch(event["url"])
@@ -419,7 +414,7 @@ def main() -> None:
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
     }
     DATA_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Retrieved {len(events)} upcoming GLORY events.")
+    print(f"Retrieved {len(events)} GLORY events.")
 
 
 if __name__ == "__main__":
