@@ -138,7 +138,11 @@ def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
     return None
 
 
-def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
+def parse_page(
+    soup: BeautifulSoup, source_url: str, reference_date: date | None = None
+) -> list[dict]:
+    """Parse event listings, using an injectable date for deterministic tests."""
+    current_date = reference_date or date.today()
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
         name = clean_heading(heading)
@@ -155,7 +159,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             event_day = datetime.strptime(match.group("date"), "%b %d, %Y").date()
         except ValueError:
             continue
-        if event_day < date.today():
+        if event_day < current_date:
             continue
 
         heading_position = text.casefold().find(name.casefold(), match.end())
