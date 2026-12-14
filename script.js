@@ -133,7 +133,7 @@ async function init() {
     // Recheck periodically so an already-open page switches to LIVE automatically.
     window.setInterval(() => renderEvents(payload.events), 30 * 1000);
     byId("last-generated").textContent = payload.generated_at
-      ? new Date(payload.generated_at).toLocaleString()
+      ? new Date(payload.generated_at).toLocaleDateString()
       : "On next build";
   } catch (error) {
     byId("event-list").innerHTML = '<div class="empty-state">Could not load the event schedule. Please try again later.</div>';
