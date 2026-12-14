@@ -53,6 +53,7 @@ function renderEvents(events) {
   )));
   byId("event-count").textContent = String(sorted.length);
   byId("upcoming-count").textContent = String(upcoming.length);
+  byId("past-count").textContent = String(sorted.length - upcoming.length);
   byId("schedule-count").textContent = `${upcoming.length} upcoming · ${sorted.length} total`;
 
   if (!sorted.length) {
@@ -139,6 +140,7 @@ async function init() {
     byId("schedule-count").textContent = "Unavailable";
     byId("event-count").textContent = "—";
     byId("upcoming-count").textContent = "—";
+    byId("past-count").textContent = "—";
     byId("last-generated").textContent = "—";
     console.error(error);
   }
