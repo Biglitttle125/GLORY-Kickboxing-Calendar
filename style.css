@@ -82,3 +82,15 @@ footer{border-top:1px solid var(--line);padding:22px 24px;display:flex;justify-c
 .ended-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid rgba(148,163,184,.30);border-radius:999px;background:rgba(148,163,184,.10);color:#a1aab8;font-size:9px;font-weight:800;letter-spacing:.09em;line-height:1.5;white-space:nowrap;vertical-align:middle}
 .event-card.is-ended{border-color:rgba(148,163,184,.22)}
 .event-card.is-ended:hover{border-color:rgba(148,163,184,.42)}
+
+
+/* Visual separation for the event groups */
+.event-group-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 2px 2px;padding:0 0 9px;border-bottom:1px solid var(--line)}
+.event-group-heading:first-child{margin-top:0}
+.event-group-heading h3{margin:0;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.event-group-heading span{color:var(--muted);font-size:11px}
+.latest-group-heading{border-bottom-color:rgba(139,124,255,.45)}
+.latest-group-heading h3{color:var(--purple)}
+.event-card.is-latest{border-color:rgba(139,124,255,.48);background:linear-gradient(110deg,rgba(139,124,255,.10),transparent 72%),var(--panel)}
+.event-card.is-latest:hover{border-color:rgba(163,151,255,.75)}
+.latest-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid rgba(139,124,255,.42);border-radius:999px;background:rgba(139,124,255,.13);color:var(--purple-hover);font-size:9px;font-weight:800;letter-spacing:.1em;line-height:1.5;white-space:nowrap;vertical-align:middle}
