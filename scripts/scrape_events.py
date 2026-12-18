@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retrieve all GLORY event listings from the authorized Watch page."""
+"""Retrieve GLORY event listings from the official Events page."""
 from __future__ import annotations
 
 import json
@@ -15,13 +15,14 @@ from bs4 import BeautifulSoup, Tag
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "docs" / "events.json"
-SOURCE_URL = "https://glorykickboxing.com/watch"
+SOURCE_URL = "https://glorykickboxing.com/events"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; GLORY-Kickboxing-Calendar/1.0; authorized event schedule retrieval)"
 }
+MONTH = r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
 DATE_RE = re.compile(
-    r"(?P<date>(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4})"
-    r"(?:\s+(?P<time>(?:[01]\d|2[0-3]):[0-5]\d)\s+GMT)?",
+    rf"(?P<date>{MONTH}\s+\d{{1,2}},?\s+\d{{4}})"
+    rf"(?:\s+(?P<time>(?:[01]\d|2[0-3]):[0-5]\d)\s+GMT)?",
     re.I,
 )
 
@@ -81,26 +82,35 @@ def event_card_for(heading: Tag) -> tuple[Tag, re.Match] | None:
     return None
 
 
-def event_details_url(heading: Tag, source_url: str) -> str | None:
-    """Return the event-specific link from the nearest button-wrapper."""
-    for parent in heading.parents:
-        if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
-            break
-        wrappers = parent.select(".button-wrapper")
-        for wrapper in wrappers:
-            for link in wrapper.find_all("a", href=True):
-                candidate = urljoin(source_url, link["href"])
-                parsed = urlparse(candidate)
-                if (
-                    parsed.scheme in {"http", "https"}
-                    and parsed.netloc == "glorykickboxing.com"
-                    and candidate.rstrip("/") != source_url.rstrip("/")
-                ):
-                    return candidate
-        # Do not climb into a container that holds multiple event headings:
-        # that could associate this event with a neighbouring event's button.
-        if len(parent.find_all("h2")) > 1:
-            break
+def event_details_url(heading: Tag, source_url: str, card: Tag | None = None) -> str | None:
+    """Return this listing's official event page link.
+
+    Watch cards use a button-wrapper; the Events archive can use a direct card
+    link instead. Prefer the explicit button, then inspect only this event's
+    local card so a neighbouring event link cannot be selected.
+    """
+    scopes = [card] if card is not None else []
+    if not scopes:
+        for parent in heading.parents:
+            if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
+                break
+            scopes.append(parent)
+            if len(parent.find_all("h2")) > 1:
+                break
+
+    for scope in scopes:
+        links = list(scope.select(".button-wrapper a[href]"))
+        links.extend(scope.find_all("a", href=True))
+        for link in links:
+            candidate = urljoin(source_url, str(link["href"]))
+            parsed = urlparse(candidate)
+            if (
+                parsed.scheme in {"http", "https"}
+                and parsed.hostname == "glorykickboxing.com"
+                and parsed.path.rstrip("/") != urlparse(source_url).path.rstrip("/")
+                and re.search(r"/events/[^/]+/?$", parsed.path, re.I)
+            ):
+                return candidate
     return None
 
 
@@ -139,7 +149,7 @@ def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
 
 
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
-    """Parse all event listings shown on the official Watch page."""
+    """Parse event listings shown on the official GLORY Events archive."""
 
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
@@ -169,10 +179,10 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         if not venue or len(name) > 140:
             continue
 
-        event_url = event_details_url(heading, source_url)
+        event_url = event_details_url(heading, source_url, card)
         if not event_url:
             raise RuntimeError(
-                f"Could not find an event-specific link in the button-wrapper for: {name}"
+                f"Could not find an official event-page link for: {name}"
             )
 
         image_url = event_image_url(heading, card, source_url)
@@ -190,7 +200,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             "country": "",
             "url": event_url,
             "image": image_url,
-            "description": "Event information retrieved from GLORY's official Watch page.",
+            "description": "Event information retrieved from GLORY's official Events page.",
             "source": source_url,
         }
         key = (item["date"], slug(name))
@@ -409,7 +419,7 @@ def main() -> None:
     events = scrape()
     payload = {
         "schema_version": 1,
-        "source": "GLORY official Watch page (authorized scraping)",
+        "source": "GLORY official Events page (authorized scraping)",
         "events": events,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
     }
