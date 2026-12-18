@@ -203,6 +203,38 @@ class GloryScraperTests(unittest.TestCase):
         self.assertTrue(past["_use_first_bout_as_name"])
         self.assertEqual(past["url"], "https://glorykickboxing.com/events/collision-10")
 
+    def test_parses_past_events_with_a_different_wrapper_class(self):
+        html = """
+        <section class="events">
+          <div class="card event-card">
+            <a class="heading" href="/events/glory-rivals-7">
+              <div class="info">Jan 16, 2027 Topsportcentrum</div>
+            </a>
+            <h2>Smaili vs Afakir</h2>
+          </div>
+        </section>
+        <section class="past-events">
+          <div class="archive-item">
+            <a class="heading" href="/events/glory-109">
+              <div class="info">Sep 5, 2026</div>
+            </a>
+            <h2>Kwasi vs Hristov</h2>
+          </div>
+          <div class="archive-item">
+            <a class="heading" href="/events/glory-110">
+              <div class="info">Oct 17, 2026</div>
+            </a>
+            <h2>Trindade vs Demirkapu</h2>
+          </div>
+        </section>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
+        self.assertEqual(len(events), 3)
+        self.assertEqual(
+            {event["event_title"] for event in events},
+            {"GLORY RIVALS 7", "GLORY 109", "GLORY 110"},
+        )
+
     def test_extracts_all_fights_and_rankings_from_event_page(self):
         html = """
         <section id="main-card">
