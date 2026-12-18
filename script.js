@@ -71,42 +71,29 @@ function renderEvents(events) {
     const eventEndInstant = startInstant
       ? new Date(startInstant.getTime() + EVENT_DURATION_MS)
       : null;
-    const isLive = startInstant !== null
+    const todayUtc = new Date(Date.UTC(
+      today.getFullYear(), today.getMonth(), today.getDate()
+    ));
+    const isPastDate = safeDate(event.date) < todayUtc;
+    const isLive = !isPastDate
+      && startInstant !== null
       && now >= startInstant
       && now < eventEndInstant;
-    const isEnded = eventEndInstant !== null && now >= eventEndInstant;
-    const elapsedMs = isEnded
-      ? now.getTime() - eventEndInstant.getTime()
-      : 0;
-    const elapsedMinutes = Math.floor(elapsedMs / 60000);
-    const endedLabel = elapsedMs >= 72 * 60 * 60 * 1000
-      ? (() => {
-          const totalHours = Math.floor(elapsedMs / (60 * 60 * 1000));
-          const days = Math.floor(totalHours / 24);
-          const hours = totalHours % 24;
-          return hours
-            ? `ENDED ${days}D ${hours}H AGO`
-            : `ENDED ${days}D AGO`;
-        })()
-      : elapsedMinutes < 60
-        ? `ENDED ${elapsedMinutes} MINUTES AGO`
-        : (() => {
-            const hours = Math.floor(elapsedMinutes / 60);
-            const minutes = elapsedMinutes % 60;
-            return minutes
-              ? `ENDED ${hours}H ${minutes}M AGO`
-              : `ENDED ${hours} ${hours === 1 ? "HOUR" : "HOURS"} AGO`;
-          })();
+    const isEnded = isPastDate;
     const visitorLocalTime = startInstant
       ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(startInstant)
       : "";
     const time = event.start
       ? `<span class="event-time-local" title="Your local time: ${escapeHtml(visitorLocalTime)}" aria-label="Venue time: ${escapeHtml(event.start)} ${escapeHtml(event.timezone || "")}; your local time: ${escapeHtml(visitorLocalTime)}">${escapeHtml(event.start)} ${event.timezone === "UTC" ? "GMT" : escapeHtml(event.timezone)} · confirmed by GLORY</span>`
       : "Start time to be confirmed · All-day calendar entry";
-    const liveBadge = isLive
-      ? '<span class="live-badge" role="status"><span class="live-dot" aria-hidden="true"></span>LIVE NOW</span>'
-      : isEnded
-        ? `<span class="ended-badge" role="status">${endedLabel}</span>`
+    const venueMeta = isPastDate
+      ? ""
+      : `<p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p>`;
+    const timeMeta = isPastDate ? "" : `<p class="event-time">${time}</p>`;
+    const liveBadge = isEnded
+      ? '<span class="ended-badge" role="status">ENDED</span>'
+      : isLive
+        ? '<span class="live-badge" role="status"><span class="live-dot" aria-hidden="true"></span>LIVE NOW</span>'
         : "";
     const link = event.url
       ? `<a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">Event details ↗</a>`
@@ -117,7 +104,7 @@ function renderEvents(events) {
     return `<article class="event-card${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
-      <div class="event-info"><h3>${escapeHtml(event.name)} ${liveBadge}</h3><p class="event-meta">${escapeHtml(venue || "Venue to be announced")}</p><p class="event-time">${time}</p></div>
+      <div class="event-info"><h3>${escapeHtml(event.name)} ${liveBadge}</h3>${venueMeta}${timeMeta}</div>
       ${link}
     </article>`;
   }).join("");
