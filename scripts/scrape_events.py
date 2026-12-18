@@ -43,10 +43,6 @@ def fetch_rendered(url: str) -> BeautifulSoup:
         try:
             page.goto(url, wait_until="domcontentloaded", timeout=60000)
             page.wait_for_timeout(7000)
-            print(f"DEBUG browser URL: {page.url}")
-            print(f"DEBUG browser body: {page.locator('body').inner_text()[:1200]}")
-            print(f"DEBUG browser headings: {page.locator('h1,h2,h3,h4,h5').evaluate_all('(els) => els.map(e => [e.tagName, e.className, e.innerText]).slice(0, 80)')}")
-            print(f"DEBUG browser event cards: {page.locator('a[href*="/events/"]').evaluate_all('(els) => els.map(a => [a.href, a.innerText, a.parentElement.outerHTML.slice(0, 1200)]).slice(0, 30)')}")
             return BeautifulSoup(page.content(), "html.parser")
         finally:
             browser.close()
@@ -168,48 +164,86 @@ def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
 
 
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
-    """Parse event listings shown on the official GLORY Events archive."""
+    """Parse upcoming and past event cards from the official Events archive."""
+    cards = soup.select(".event-card")
+    if cards:
+        found: dict[str, dict] = {}
+        for card in cards:
+            link = card.select_one("a.heading[href*='/events/']")
+            info = link.select_one(".info") if link else None
+            heading = card.find("h2")
+            if not link or not info or not heading:
+                continue
 
+            info_text = re.sub(r"\\s+", " ", info.get_text(" ", strip=True))
+            match = DATE_RE.search(info_text)
+            if not match:
+                continue
+            try:
+                event_day = datetime.strptime(match.group("date").replace(",", ""), "%b %d %Y").date()
+            except ValueError:
+                continue
+
+            name = clean_heading(heading)
+            if not name or len(name) > 140:
+                continue
+            event_url = urljoin(source_url, str(link["href"]))
+            parsed_url = urlparse(event_url)
+            if (
+                parsed_url.scheme not in {"http", "https"}
+                or parsed_url.hostname != "glorykickboxing.com"
+                or not re.search(r"/events/[^/]+/?$", parsed_url.path, re.I)
+            ):
+                continue
+
+            event_slug = parsed_url.path.rstrip("/").split("/")[-1]
+            item = {
+                "id": f"glory-{event_day.isoformat()}-{slug(name)}",
+                "event_title": re.sub(r"[-_]+", " ", event_slug).upper(),
+                "name": name,
+                "date": event_day.isoformat(),
+                "start": match.group("time"),
+                "timezone": "UTC" if match.group("time") else None,
+                "venue": info_text[match.end():].strip(" ·|"),
+                "city": "",
+                "country": "",
+                "url": event_url,
+                "image": event_image_url(link, card, source_url),
+                "description": "Event information retrieved from GLORY's official Events page.",
+                "source": source_url,
+                "_use_first_bout_as_name": bool(card.select_one(".left-wrapper")),
+            }
+            found[event_url] = item
+        if found:
+            return list(found.values())
+
+    # Compatibility fallback for the simpler Watch-style markup used in tests.
     found: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
         name = clean_heading(heading)
         if not name or name.casefold() in {"events", "past events", "tickets", "newsletter"}:
             continue
-
         result = event_card_for(heading)
         if result is None:
             continue
         card, match = result
-
-        text = re.sub(r"\s+", " ", card.get_text(" ", strip=True))
+        text = re.sub(r"\\s+", " ", card.get_text(" ", strip=True))
         try:
-            event_day = datetime.strptime(match.group("date"), "%b %d, %Y").date()
+            event_day = datetime.strptime(match.group("date").replace(",", ""), "%b %d %Y").date()
         except ValueError:
             continue
         heading_position = text.casefold().find(name.casefold(), match.end())
         if heading_position < 0:
             continue
-        venue = text[match.end():heading_position]
-        venue = re.split(
-            r"\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\b",
-            venue, maxsplit=1, flags=re.I
-        )[0]
-        venue = re.sub(r"\s+", " ", venue).strip(" ·|")
-        if not venue or len(name) > 140:
-            continue
-
+        venue = re.split(r"\\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\\b", text[match.end():heading_position], maxsplit=1, flags=re.I)[0]
+        venue = re.sub(r"\\s+", " ", venue).strip(" ·|")
         event_url = event_details_url(heading, source_url, card)
-        if not event_url:
-            raise RuntimeError(
-                f"Could not find an official event-page link for: {name}"
-            )
-
-        image_url = event_image_url(heading, card, source_url)
+        if not venue or not event_url or len(name) > 140:
+            continue
         event_slug = urlparse(event_url).path.rstrip("/").split("/")[-1]
-        event_title = re.sub(r"[-_]+", " ", event_slug).upper()
         item = {
             "id": f"glory-{event_day.isoformat()}-{slug(name)}",
-            "event_title": event_title,
+            "event_title": re.sub(r"[-_]+", " ", event_slug).upper(),
             "name": name,
             "date": event_day.isoformat(),
             "start": match.group("time"),
@@ -218,18 +252,12 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             "city": "",
             "country": "",
             "url": event_url,
-            "image": image_url,
+            "image": event_image_url(heading, card, source_url),
             "description": "Event information retrieved from GLORY's official Events page.",
             "source": source_url,
         }
-        key = (item["date"], slug(name))
-        previous = found.get(key)
-        if previous is None or (not previous.get("start") and item.get("start")):
-            found[key] = item
-
+        found[(item["date"], slug(name))] = item
     return list(found.values())
-
-
 
 def _rank_from_text(value: str) -> str | None:
     """Normalize GLORY's fighter ranking labels for calendar descriptions."""
@@ -406,10 +434,6 @@ def scrape() -> list[dict]:
     soup = fetch_rendered(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
     if not events:
-        print(f"DEBUG page title: {soup.title.get_text(' ', strip=True) if soup.title else 'missing'}")
-        print(f"DEBUG date-like text: {[m.group(0) for m in DATE_RE.finditer(soup.get_text(' ', strip=True))][:20]}")
-        print(f"DEBUG headings: {[(tag.name, clean_heading(tag)) for tag in soup.find_all(['h1', 'h2', 'h3', 'h4'])][:40]}")
-        print(f"DEBUG event links: {[(a.get('href'), a.get_text(' ', strip=True), a.parent.get_text(' ', strip=True)[:300]) for a in soup.select('a[href*="/events/"]')][:30]}")
     print(f"{SOURCE_URL}: {len(events)} GLORY event listings parsed")
     if not events:
         raise RuntimeError("No GLORY event listings were parsed; keeping last known data.")
@@ -428,6 +452,9 @@ def scrape() -> list[dict]:
                 fights.append(fight)
                 known_matchups.add(key)
 
+        if event.pop("_use_first_bout_as_name", False) and fights:
+            event["name"] = f"{fights[0]['fighter1']} vs {fights[0]['fighter2']}"
+            event["id"] = f"glory-{event['date']}-{slug(event['name'])}"
         event["fight_card"] = fights
         if fights:
             event["description"] = format_fight_card_description(fights)
