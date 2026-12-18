@@ -35,7 +35,7 @@ def fetch(url: str) -> BeautifulSoup:
 
 
 def fetch_rendered(url: str) -> BeautifulSoup:
-    """Load the Events archive in a real browser because its listings are JS-rendered."""
+    """Load a JavaScript-rendered GLORY listing page in a real browser."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
@@ -165,7 +165,7 @@ def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
 
 
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
-    """Parse upcoming and past event cards from the official Events archive."""
+    """Parse event cards from an official GLORY listing page."""
     cards = soup.select(".event-card")
     if cards:
         found: dict[str, dict] = {}
@@ -473,40 +473,9 @@ def scrape() -> list[dict]:
     try:
         watch_soup = fetch_rendered(WATCH_URL)
         watch_events = parse_page(watch_soup, WATCH_URL)
-        if not watch_events:
-            headings = [(tag.name, clean_heading(tag)) for tag in watch_soup.find_all(["h1", "h2", "h3"])][:30]
-            event_links = [
-                (a.get("href"), a.get_text(" ", strip=True), a.parent.get_text(" ", strip=True)[:240])
-                for a in watch_soup.select("a[href*='/events/']")[:20]
-            ]
-            print(f"Watch page headings: {headings}")
-            print(f"Watch page event links: {event_links}")
-            for heading in watch_soup.find_all("h2"):
-                if "vs" in clean_heading(heading).casefold():
-                    result = event_card_for(heading)
-                    print(f"Watch parse candidate {clean_heading(heading)!r}: {result is not None}")
-                    if result:
-                        card, match = result
-                        print(f"Watch candidate card: {card.name}.{card.get('class')} text={card.get_text(' ', strip=True)!r}")
-                        print(f"Watch candidate URL: {event_details_url(heading, WATCH_URL, card)}")
-            for heading in watch_soup.find_all("h2"):
-                for parent in heading.parents:
-                    if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
-                        break
-                    candidate_text = re.sub(r"\\s+", " ", parent.get_text(" ", strip=True))
-                    candidate_date = DATE_RE.search(candidate_text)
-                    if candidate_date:
-                        print(
-                            f"Watch candidate: {clean_heading(heading)!r}; "
-                            f"parent={parent.name}.{parent.get('class')}; "
-                            f"date={candidate_date.group(0)!r}; "
-                            f"text={candidate_text[:500]!r}; "
-                            f"h2s={[clean_heading(x) for x in parent.find_all('h2')]}"
-                        )
-                        break
         enriched = enrich_events_from_watch(events, watch_events)
         print(f"{WATCH_URL}: {len(watch_events)} listings parsed; {enriched} events enriched")
-    except requests.RequestException as exc:
+    except Exception as exc:
         print(f"Watch-page enrichment unavailable; keeping Events-page details: {exc}")
 
     for event in events:
