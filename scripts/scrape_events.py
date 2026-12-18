@@ -471,7 +471,11 @@ def scrape() -> list[dict]:
     # The Events archive is the complete source of event listings. The Watch
     # page is used only to enrich matching events with confirmed venue/start data.
     try:
-        watch_events = parse_page(fetch(WATCH_URL), WATCH_URL)
+        watch_soup = fetch_rendered(WATCH_URL)
+        watch_events = parse_page(watch_soup, WATCH_URL)
+        if not watch_events:
+            print(f"Watch page headings: {[(tag.name, clean_heading(tag)) for tag in watch_soup.find_all(['h1', 'h2', 'h3'])][:30]}")
+            print(f"Watch page event links: {[(a.get('href'), a.get_text(' ', strip=True), a.parent.get_text(' ', strip=True)[:240]) for a in watch_soup.select('a[href*='/events/']')][:20]}")
         enriched = enrich_events_from_watch(events, watch_events)
         print(f"{WATCH_URL}: {len(watch_events)} listings parsed; {enriched} events enriched")
     except requests.RequestException as exc:
