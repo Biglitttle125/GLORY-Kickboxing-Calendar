@@ -75,18 +75,28 @@ function renderEvents(events) {
       && now >= startInstant
       && now < eventEndInstant;
     const isEnded = eventEndInstant !== null && now >= eventEndInstant;
-    const elapsedMinutes = isEnded
-      ? Math.floor((now.getTime() - eventEndInstant.getTime()) / 60000)
+    const elapsedMs = isEnded
+      ? now.getTime() - eventEndInstant.getTime()
       : 0;
-    const endedLabel = elapsedMinutes < 60
-      ? `ENDED ${elapsedMinutes} MINUTES AGO`
-      : (() => {
-          const hours = Math.floor(elapsedMinutes / 60);
-          const minutes = elapsedMinutes % 60;
-          return minutes
-            ? `ENDED ${hours}H ${minutes}M AGO`
-            : `ENDED ${hours} ${hours === 1 ? "HOUR" : "HOURS"} AGO`;
-        })();
+    const elapsedMinutes = Math.floor(elapsedMs / 60000);
+    const endedLabel = elapsedMs >= 72 * 60 * 60 * 1000
+      ? (() => {
+          const totalHours = Math.floor(elapsedMs / (60 * 60 * 1000));
+          const days = Math.floor(totalHours / 24);
+          const hours = totalHours % 24;
+          return hours
+            ? `ENDED ${days}D ${hours}H AGO`
+            : `ENDED ${days}D AGO`;
+        })()
+      : elapsedMinutes < 60
+        ? `ENDED ${elapsedMinutes} MINUTES AGO`
+        : (() => {
+            const hours = Math.floor(elapsedMinutes / 60);
+            const minutes = elapsedMinutes % 60;
+            return minutes
+              ? `ENDED ${hours}H ${minutes}M AGO`
+              : `ENDED ${hours} ${hours === 1 ? "HOUR" : "HOURS"} AGO`;
+          })();
     const visitorLocalTime = startInstant
       ? new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(startInstant)
       : "";
