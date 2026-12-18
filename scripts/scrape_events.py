@@ -181,62 +181,82 @@ def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
 
 
 def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
-    """Parse event cards from an official GLORY listing page."""
-    cards = soup.select(".event-card")
-    if cards:
-        found: dict[str, dict] = {}
-        for card in cards:
-            link = card.select_one("a.heading[href*='/events/']")
-            info = link.select_one(".info") if link else None
-            heading = card.find("h2")
-            if not link or not info or not heading:
-                continue
+    """Parse upcoming and past event cards, even when GLORY uses different wrappers."""
+    found: dict[str, dict] = {}
 
-            info_text = re.sub(r"\\s+", " ", info.get_text(" ", strip=True))
-            match = DATE_RE.search(info_text)
-            if not match:
-                continue
-            try:
-                event_day = datetime.strptime(match.group("date").replace(",", ""), "%b %d %Y").date()
-            except ValueError:
-                continue
+    # Do not restrict discovery to .event-card: GLORY has used different
+    # wrappers for the upcoming and past-event sections.
+    for link in soup.select("a.heading[href*='/events/']"):
+        info = link.select_one(".info")
+        if not info:
+            continue
 
-            name = clean_heading(heading)
-            if not name or len(name) > 140:
-                continue
-            event_url = urljoin(source_url, str(link["href"]))
-            parsed_url = urlparse(event_url)
-            if (
-                parsed_url.scheme not in {"http", "https"}
-                or parsed_url.hostname != "glorykickboxing.com"
-                or not re.search(r"/events/[^/]+/?$", parsed_url.path, re.I)
-            ):
-                continue
+        info_text = re.sub(r"\s+", " ", info.get_text(" ", strip=True)).strip()
+        match = DATE_RE.search(info_text)
+        if not match:
+            continue
+        try:
+            event_day = datetime.strptime(
+                match.group("date").replace(",", ""), "%b %d %Y"
+            ).date()
+        except ValueError:
+            continue
 
-            event_slug = parsed_url.path.rstrip("/").split("/")[-1]
-            item = {
-                "id": f"glory-{event_day.isoformat()}-{slug(name)}",
-                "event_title": re.sub(r"[-_]+", " ", event_slug).upper(),
-                "name": name,
-                "date": event_day.isoformat(),
-                "start": match.group("time"),
-                "timezone": "UTC" if match.group("time") else None,
-                "venue": info_text[match.end():].strip(" ·|"),
-                "city": "",
-                "country": "",
-                "url": event_url,
-                "fight_card_url": fight_card_url(card, source_url) or event_url,
-                "image": event_image_url(link, card, source_url),
-                "description": "Event information retrieved from GLORY's official Events page.",
-                "source": source_url,
-                "_use_first_bout_as_name": bool(card.select_one(".left-wrapper")),
-            }
-            found[event_url] = item
-        if found:
-            return list(found.values())
+        # Find the nearest local event wrapper containing this link and an h2,
+        # stopping before a parent that also contains another event link.
+        card = None
+        heading = None
+        for parent in link.parents:
+            if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
+                break
+            local_links = parent.select("a.heading[href*='/events/']")
+            if len(local_links) > 1:
+                break
+            candidate_heading = parent.find("h2")
+            if candidate_heading:
+                card = parent
+                heading = candidate_heading
+                break
+        if card is None or heading is None:
+            continue
 
-    # Compatibility fallback for the simpler Watch-style markup used in tests.
-    found: dict[tuple[str, str], dict] = {}
+        name = clean_heading(heading)
+        if not name or len(name) > 140:
+            continue
+        event_url = urljoin(source_url, str(link["href"]))
+        parsed_url = urlparse(event_url)
+        if (
+            parsed_url.scheme not in {"http", "https"}
+            or parsed_url.hostname != "glorykickboxing.com"
+            or not re.search(r"/events/[^/]+/?$", parsed_url.path, re.I)
+        ):
+            continue
+
+        event_slug = parsed_url.path.rstrip("/").split("/")[-1]
+        item = {
+            "id": f"glory-{event_day.isoformat()}-{slug(name)}",
+            "event_title": re.sub(r"[-_]+", " ", event_slug).upper(),
+            "name": name,
+            "date": event_day.isoformat(),
+            "start": match.group("time"),
+            "timezone": "UTC" if match.group("time") else None,
+            "venue": info_text[match.end():].strip(" ·|"),
+            "city": "",
+            "country": "",
+            "url": event_url,
+            "fight_card_url": fight_card_url(card, source_url) or event_url,
+            "image": event_image_url(link, card, source_url),
+            "description": "Event information retrieved from GLORY's official Events page.",
+            "source": source_url,
+            "_use_first_bout_as_name": bool(card.select_one(".left-wrapper")),
+        }
+        found[event_url] = item
+
+    if found:
+        return list(found.values())
+
+    # Compatibility fallback for the simpler Watch-style markup.
+    fallback: dict[tuple[str, str], dict] = {}
     for heading in soup.find_all("h2"):
         name = clean_heading(heading)
         if not name or name.casefold() in {"events", "past events", "tickets", "newsletter"}:
@@ -245,16 +265,23 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         if result is None:
             continue
         card, match = result
-        text = re.sub(r"\\s+", " ", card.get_text(" ", strip=True))
+        text = re.sub(r"\s+", " ", card.get_text(" ", strip=True))
         try:
-            event_day = datetime.strptime(match.group("date").replace(",", ""), "%b %d %Y").date()
+            event_day = datetime.strptime(
+                match.group("date").replace(",", ""), "%b %d %Y"
+            ).date()
         except ValueError:
             continue
         heading_position = text.casefold().find(name.casefold(), match.end())
         if heading_position < 0:
             continue
-        venue = re.split(r"\\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\\b", text[match.end():heading_position], maxsplit=1, flags=re.I)[0]
-        venue = re.sub(r"\\s+", " ", venue).strip(" ·|")
+        venue = re.split(
+            r"\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\b",
+            text[match.end():heading_position],
+            maxsplit=1,
+            flags=re.I,
+        )[0]
+        venue = re.sub(r"\s+", " ", venue).strip(" ·|")
         event_url = event_details_url(heading, source_url)
         if not venue or not event_url or len(name) > 140:
             continue
@@ -274,8 +301,8 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             "description": "Event information retrieved from GLORY's official Events page.",
             "source": source_url,
         }
-        found[(item["date"], slug(name))] = item
-    return list(found.values())
+        fallback[(item["date"], slug(name))] = item
+    return list(fallback.values())
 
 
 def enrich_events_from_watch(events: list[dict], watch_events: list[dict]) -> int:
