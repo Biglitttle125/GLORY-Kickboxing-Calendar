@@ -16,8 +16,35 @@ REQUIRED = {"id", "name", "date", "start", "venue", "city", "country", "url"}
 
 
 def escape_ics(value: str) -> str:
-    return (str(value).replace("\\", "\\\\").replace("\n", "\\n")
-            .replace(";", "\\;").replace(",", "\\,"))
+    """Escape text values according to RFC 5545."""
+    return (
+        str(value)
+        .replace("\\", "\\\\")
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .replace("\n", "\\n")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+    )
+
+
+def fold_ics_line(line: str) -> list[str]:
+    """Fold a content line at 75 UTF-8 octets without splitting characters."""
+    if not line:
+        return [""]
+
+    segments: list[str] = []
+    current = ""
+    limit = 75
+    for character in line:
+        if current and len((current + character).encode("utf-8")) > limit:
+            segments.append(current)
+            current = character
+            limit = 74  # The continuation line's leading space uses one octet.
+        else:
+            current += character
+    segments.append(current)
+    return [segments[0], *[f" {segment}" for segment in segments[1:]]]
 
 
 def validate_event(event: dict, seen: set[str]) -> None:
@@ -112,7 +139,8 @@ def main() -> None:
     for event in sorted(payload["events"], key=lambda item: (item["date"], item["id"])):
         lines.extend(build_event(event))
     lines.append("END:VCALENDAR")
-    ICS_PATH.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+    folded_lines = [physical for line in lines for physical in fold_ics_line(line)]
+    ICS_PATH.write_text("\r\n".join(folded_lines) + "\r\n", encoding="utf-8")
     print(f"Generated {ICS_PATH.relative_to(ROOT)} with {len(payload['events'])} events")
 
 

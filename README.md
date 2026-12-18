@@ -1,65 +1,58 @@
 # GLORY Kickboxing Calendar
 
-A public, automatically published iCalendar feed and website for GLORY Kickboxing events.
+A public, automatically refreshed iCalendar feed and website for GLORY Kickboxing events.
 
-> **Data source:** GLORY has authorized scraping for this project. The scheduled workflow retrieves event names, dates and venues from GLORY's official events page and supplements confirmed start times from its official tickets page. If retrieval fails or the page structure changes, the workflow stops rather than publishing an empty calendar.
+> **Data source:** GLORY has authorized scraping for this project. The scheduled workflow retrieves event listings from GLORY's official Events archive and supplements matching venue and confirmed start-time information from its official Watch page. Event-specific pages and official fight-card announcements are used for bout details. If the primary Events archive cannot be retrieved or parsed, the workflow stops rather than publishing an empty calendar.
 
 ## Features
 
-- One subscription-ready iCalendar feed for all events entered in the data file.
-- GitHub Pages website with upcoming events, event details, event count, and calendar links.
-- Venue-local event times, converted to UTC in the ICS output so calendar apps display the correct local time.
-- All-day entries when a reliable start time has not been announced.
-- Validation that prevents invalid event data from silently producing a broken feed.
-- Automated retrieval from GLORY's official events and tickets pages.
-- GitHub Actions validation and publishing, scheduled every 8 hours.
+- One subscription-ready iCalendar feed containing upcoming and past events listed in GLORY's Events archive.
+- GitHub Pages website with newest-first event listings, artwork, event details, and calendar statistics.
+- LIVE and ENDED indicators based on event dates and confirmed start times.
+- Confirmed GMT start times stored as UTC in the ICS feed so calendar apps can display them in each subscriber's local timezone.
+- All-day calendar entries when a reliable start time has not been announced.
+- Fight-card descriptions with bout titles, fighter names, and available rankings.
+- Validation and automated tests before every publication.
+- GitHub Actions refresh and deployment every 8 hours.
 
 ## Calendar links
 
-Once GitHub Pages is enabled, the website will be:
+**Website**
 
-`https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/`
+https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/
 
-ICS feed:
+**ICS subscription / download**
 
-`https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/docs/calendar.ics`
+https://biglitttle125.github.io/GLORY-Kickboxing-Calendar/docs/glory-kickboxing.ics
 
-## Adding or updating events
+The website's download button saves the feed as `GLORYKickboxing.ics`.
 
-The scheduled workflow refreshes [docs/events.json](docs/events.json) automatically from GLORY's official pages. Manual edits are normally unnecessary.
+## How event data is updated
 
-Timed event example:
+The workflow runs every 8 hours or can be started manually from GitHub Actions. It:
 
-```json
-{
-  "id": "glory-example-2027-01-01",
-  "name": "GLORY Example Event",
-  "date": "2027-01-01",
-  "start": "19:00",
-  "timezone": "Europe/Amsterdam",
-  "venue": "Example Arena",
-  "city": "Amsterdam",
-  "country": "Netherlands",
-  "url": "https://example.com/event",
-  "description": "Official event details."
-}
-```
+1. Retrieves the official Events archive, including its upcoming and past event listings.
+2. Checks the official Watch page for matching venue and confirmed start-time details.
+3. Retrieves event-page fight cards and available official fight-card announcements.
+4. Validates the collected event data and generates `docs/glory-kickboxing.ics`.
+5. Runs the automated test suite.
+6. Publishes the website and generated calendar through GitHub Pages.
 
-If the start time is not confirmed, use `"start": null` and omit `timezone`. This creates an all-day calendar entry for the event date.
+`docs/events.json` and `docs/glory-kickboxing.ics` are generated files. Manual edits to them are overwritten by the next refresh. Event facts are taken from GLORY's official pages; the project does not use an API.
 
-- `id` must be stable and unique.
-- `date` uses `YYYY-MM-DD`.
-- `start` is local venue time in 24-hour `HH:MM` format.
-- `timezone` must be an IANA timezone such as `Europe/Amsterdam` or `Asia/Tokyo`.
-- `url` should be an official event page when available.
+## Local development and validation
 
-After a change is pushed, Actions retrieves the latest official event information, validates it, generates the ICS file, and deploys the site. The scheduled workflow repeats this process every 8 hours. GLORY labels the ticket-page start times as GMT; these confirmed instants are stored as UTC so calendar apps can display them in each subscriber's local timezone. Events without a confirmed start time are listed as all-day entries.
-
-## Local validation
-
-Requires Python 3.11 or newer:
+The GitHub Actions workflow uses Python 3.12. Install the scraper dependencies and Playwright's Chromium browser:
 
 ```bash
+python -m pip install requests beautifulsoup4 playwright
+python -m playwright install chromium
+```
+
+Run the scraper, generate the calendar, and execute the tests:
+
+```bash
+python scripts/scrape_events.py
 python scripts/generate_calendar.py
 python -m unittest discover -s scripts/tests -v
 ```

@@ -73,9 +73,6 @@ function renderEvents(events) {
     const eventEndInstant = startInstant
       ? new Date(startInstant.getTime() + EVENT_DURATION_MS)
       : null;
-    const todayUtc = new Date(Date.UTC(
-      today.getFullYear(), today.getMonth(), today.getDate()
-    ));
     const isPastDate = safeDate(event.date) < todayUtc;
     const isLive = !isPastDate
       && startInstant !== null

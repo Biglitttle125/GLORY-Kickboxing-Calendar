@@ -40,13 +40,13 @@ h2{font-size:23px;letter-spacing:-.035em;margin:0 0 7px}
 .section-heading h2{font-size:28px}
 .schedule-count{color:var(--muted);font-size:12px}
 .event-list{display:grid;gap:12px}
-.event-card{padding:19px 21px;display:grid;grid-template-columns:94px 1fr auto;align-items:center;gap:18px;transition:border-color .18s,transform .18s}
+.event-card{padding:19px 21px;display:grid;grid-template-columns:94px 168px minmax(0,1fr) auto;align-items:center;gap:18px;transition:border-color .18s,transform .18s}
 .event-card:hover{border-color:#596985;transform:translateY(-1px)}
 .event-date{border-right:1px solid var(--line);padding-right:15px}
 .event-date .month{display:block;color:var(--purple);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .event-date .day{font-size:29px;font-weight:900;line-height:1.25;letter-spacing:-.05em}
 .event-date .year{color:var(--muted);font-size:11px}
-.event-info h3{font-size:16px;margin:0 0 4px}
+.event-info h3{display:flex;align-items:center;flex-wrap:wrap;gap:9px;font-size:16px;margin:0 0 4px}
 .event-meta{font-size:12px;color:var(--muted);margin:0}
 .event-time{font-size:11px;color:#d6cfff;margin-top:5px}
 .event-link{font-size:12px;font-weight:700;color:var(--purple);white-space:nowrap}
@@ -55,10 +55,9 @@ h2{font-size:23px;letter-spacing:-.035em;margin:0 0 7px}
 .data-note{padding:18px 20px;margin:0 0 55px}
 .data-note strong{font-size:13px}.data-note p{color:var(--muted);font-size:12px;margin:5px 0 0}
 footer{border-top:1px solid var(--line);padding:22px 24px;display:flex;justify-content:space-between;gap:15px;max-width:1000px;margin:auto;color:var(--muted);font-size:11px}
-@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.header-inner{padding:14px 18px}.muted-brand{display:none}.container{padding:0 18px}.hero{padding:55px 0 35px}.stats{gap:8px}.stat-card{padding:12px}.stat-card strong{font-size:19px}.stat-label{font-size:8px}.subscribe-panel{padding:17px;margin-bottom:42px}.feed-url{align-items:stretch;flex-direction:column}.copy-button{width:100%}.event-card{grid-template-columns:66px 1fr;gap:13px;padding:15px}.event-date{padding-right:10px}.event-date .day{font-size:25px}.event-link{grid-column:2}.section-heading{align-items:start;flex-direction:column;gap:0}footer{padding:18px;flex-direction:column;gap:4px}}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.header-inner{padding:14px 18px}.muted-brand{display:none}.container{padding:0 18px}.hero{padding:55px 0 35px}.stats{gap:8px}.stat-card{padding:12px}.stat-card strong{font-size:19px}.stat-label{font-size:8px}.subscribe-panel{padding:17px;margin-bottom:42px}.feed-url{align-items:stretch;flex-direction:column}.copy-button{width:100%}.event-date{padding-right:10px}.event-date .day{font-size:25px}.section-heading{align-items:start;flex-direction:column;gap:0}footer{padding:18px;flex-direction:column;gap:4px}}
 
 /* Event artwork */
-.event-card{grid-template-columns:94px 168px minmax(0,1fr) auto}
 .event-artwork{width:100%;aspect-ratio:16/9;overflow:hidden;border:0;border-radius:10px;background:transparent;display:grid;place-items:center}
 .event-artwork img{display:block;width:100%;height:100%;object-fit:contain;border-radius:10px}
 .event-artwork-placeholder span{font-size:22px;font-weight:900;font-style:italic;letter-spacing:-.06em;color:#fff;opacity:.75}
@@ -67,7 +66,6 @@ footer{border-top:1px solid var(--line);padding:22px 24px;display:flex;justify-c
 
 
 /* Live event indicator */
-.event-info h3{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
 .live-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid rgba(255,77,91,.28);border-radius:999px;background:rgba(255,77,91,.10);color:#ff727d;font-size:9px;font-weight:800;letter-spacing:.11em;line-height:1.5;white-space:nowrap;vertical-align:middle}
 .live-dot{width:7px;height:7px;border-radius:50%;background:#ff4d5b;box-shadow:0 0 0 0 rgba(255,77,91,.65);animation:live-pulse 1.6s ease-out infinite}
 .event-card.is-live{border-color:rgba(255,77,91,.38)}

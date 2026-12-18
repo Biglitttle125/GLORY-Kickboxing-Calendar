@@ -133,7 +133,7 @@ def event_details_url(heading: Tag, source_url: str, card: Tag | None = None) ->
 def fight_card_url(card: Tag, source_url: str) -> str | None:
     """Find the explicit Fight Card button destination on an Events archive card."""
     for link in card.find_all("a", href=True):
-        label = re.sub(r"\\s+", " ", link.get_text(" ", strip=True)).strip().casefold()
+        label = re.sub(r"\s+", " ", link.get_text(" ", strip=True)).strip().casefold()
         if "fight card" not in label:
             continue
         candidate = urljoin(source_url, str(link["href"]))
@@ -494,16 +494,20 @@ def parse_superfight_series(soup: BeautifulSoup) -> list[dict]:
 
 
 def fetch_additional_fights(event_url: str) -> list[dict]:
-    """Find the event's official fight-card announcement and collect extra bouts."""
+    """Find the event's optional official fight-card announcement."""
     event_slug = urlparse(event_url).path.rstrip("/").split("/")[-1]
     article_slug = event_slug if event_slug.startswith("glory-") else f"glory-{event_slug}"
-    suffixes = ("fight-card-complete",)
-    for suffix in suffixes:
-        article_url = f"https://glorykickboxing.com/news/{article_slug}-{suffix}"
+    article_url = f"https://glorykickboxing.com/news/{article_slug}-fight-card-complete"
+    try:
         article = fetch_optional(article_url)
-        if article is not None:
-            return parse_superfight_series(article)
-    return []
+    except requests.RequestException as exc:
+        print(
+            f"Optional fight-card announcement unavailable for {event_slug}: {exc}",
+            file=sys.stderr,
+        )
+        return []
+    return parse_superfight_series(article) if article is not None else []
+
 
 def scrape() -> list[dict]:
     soup = fetch_rendered(SOURCE_URL)

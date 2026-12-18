@@ -1,5 +1,6 @@
 import importlib.util
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from bs4 import BeautifulSoup
@@ -317,6 +318,20 @@ class GloryScraperTests(unittest.TestCase):
             "rank2": "-",
         })
         self.assertEqual(fights[1]["title"], "Welterweight Reserve Fight")
+
+
+    def test_optional_fight_card_announcement_failure_does_not_abort(self):
+        with patch.object(
+            scraper,
+            "fetch_optional",
+            side_effect=scraper.requests.Timeout("temporary timeout"),
+        ):
+            self.assertEqual(
+                scraper.fetch_additional_fights(
+                    "https://glorykickboxing.com/events/collision-10"
+                ),
+                [],
+            )
 
     def test_ignores_newsletter_and_fighter_headings(self):
         html = """

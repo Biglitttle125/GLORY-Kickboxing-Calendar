@@ -1,5 +1,4 @@
 import importlib.util
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -75,6 +74,20 @@ class CalendarValidationTests(unittest.TestCase):
             r"• Ouled-Chaib vs. Kwasi\\nChampion | -",
             lines,
         )
+
+
+    def test_ics_lines_are_folded_to_75_utf8_octets(self):
+        long_value = "Fight card: " + ("Kromah vs. Plazibat — " * 8)
+        logical_line = "DESCRIPTION:" + calendar.escape_ics(long_value)
+        folded = calendar.fold_ics_line(logical_line)
+        self.assertGreater(len(folded), 1)
+        self.assertTrue(all(len(line.encode("utf-8")) <= 75 for line in folded))
+        self.assertTrue(all(line.startswith(" ") for line in folded[1:]))
+        unfolded = folded[0] + "".join(line[1:] for line in folded[1:])
+        self.assertEqual(unfolded, logical_line)
+
+    def test_short_ics_line_is_not_folded(self):
+        self.assertEqual(calendar.fold_ics_line("SUMMARY:GLORY 110"), ["SUMMARY:GLORY 110"])
 
     def test_local_time_converts_to_utc(self):
         lines = calendar.build_event(self.event)
