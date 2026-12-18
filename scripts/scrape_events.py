@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup, Tag
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "docs" / "events.json"
 SOURCE_URL = "https://glorykickboxing.com/events"
+WATCH_URL = "https://glorykickboxing.com/watch"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (compatible; GLORY-Kickboxing-Calendar/1.0; authorized event schedule retrieval)"
 }
@@ -259,6 +260,36 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
         found[(item["date"], slug(name))] = item
     return list(found.values())
 
+
+def enrich_events_from_watch(events: list[dict], watch_events: list[dict]) -> int:
+    """Fill in event venue and scheduled start time from matching Watch listings."""
+    def event_key(event: dict) -> str:
+        parsed = urlparse(event.get("url", ""))
+        return parsed.path.rstrip("/").casefold()
+
+    watch_by_url = {
+        event_key(event): event
+        for event in watch_events
+        if event_key(event)
+    }
+    enriched = 0
+    for event in events:
+        watch_event = watch_by_url.get(event_key(event))
+        if not watch_event:
+            continue
+
+        changed = False
+        if watch_event.get("venue"):
+            event["venue"] = watch_event["venue"]
+            changed = True
+        if watch_event.get("start"):
+            event["start"] = watch_event["start"]
+            event["timezone"] = watch_event.get("timezone") or "UTC"
+            changed = True
+        if changed:
+            enriched += 1
+    return enriched
+
 def _rank_from_text(value: str) -> str | None:
     """Normalize GLORY's fighter ranking labels for calendar descriptions."""
     match = re.search(
@@ -436,6 +467,15 @@ def scrape() -> list[dict]:
     print(f"{SOURCE_URL}: {len(events)} GLORY event listings parsed")
     if not events:
         raise RuntimeError("No GLORY event listings were parsed; keeping last known data.")
+
+    # The Events archive is the complete source of event listings. The Watch
+    # page is used only to enrich matching events with confirmed venue/start data.
+    try:
+        watch_events = parse_page(fetch(WATCH_URL), WATCH_URL)
+        enriched = enrich_events_from_watch(events, watch_events)
+        print(f"{WATCH_URL}: {len(watch_events)} listings parsed; {enriched} events enriched")
+    except requests.RequestException as exc:
+        print(f"Watch-page enrichment unavailable; keeping Events-page details: {exc}")
 
     for event in events:
         detail_soup = fetch(event["url"])
