@@ -91,6 +91,26 @@ class GloryScraperTests(unittest.TestCase):
         events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
         self.assertEqual(events[0]["image"], "https://glory.pinkyellow.network/assets/c10-web.png")
 
+    def test_prefers_explicit_fight_card_button_destination(self):
+        html = """
+        <section class="events">
+          <div class="card event-card">
+            <a class="heading" href="/events/collision-10">
+              <div class="info">Dec 12, 2026 GelreDome</div>
+            </a>
+            <h2>Kromah vs Plazibat</h2>
+            <div class="button-wrapper">
+              <a href="/events/collision-10#fight-card">FIGHT CARD</a>
+            </div>
+          </div>
+        </section>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
+        self.assertEqual(events[0]["url"], "https://glorykickboxing.com/events/collision-10")
+        self.assertEqual(
+            events[0]["fight_card_url"],
+            "https://glorykickboxing.com/events/collision-10#fight-card",
+        )
     def test_uses_event_details_link_from_button_wrapper(self):
         html = """
         <section>
