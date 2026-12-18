@@ -386,6 +386,10 @@ def fetch_additional_fights(event_url: str) -> list[dict]:
 def scrape() -> list[dict]:
     soup = fetch(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
+    if not events:
+        print(f"DEBUG page title: {soup.title.get_text(' ', strip=True) if soup.title else 'missing'}")
+        print(f"DEBUG date-like text: {[m.group(0) for m in DATE_RE.finditer(soup.get_text(' ', strip=True))][:20]}")
+        print(f"DEBUG headings: {[(tag.name, clean_heading(tag)) for tag in soup.find_all(['h1', 'h2', 'h3', 'h4'])][:40]}")
     print(f"{SOURCE_URL}: {len(events)} GLORY event listings parsed")
     if not events:
         raise RuntimeError("No GLORY event listings were parsed; keeping last known data.")
