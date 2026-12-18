@@ -47,10 +47,14 @@ function eventStartInstant(event) {
 function renderEvents(events) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date));
-  const upcoming = sorted.filter((event) => safeDate(event.date) >= new Date(Date.UTC(
-    today.getFullYear(), today.getMonth(), today.getDate()
-  )));
+  const todayUtc = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+  const sorted = [...events].sort((a, b) => {
+    const aEnded = safeDate(a.date) < todayUtc;
+    const bEnded = safeDate(b.date) < todayUtc;
+    if (aEnded !== bEnded) return Number(aEnded) - Number(bEnded);
+    return a.date.localeCompare(b.date);
+  });
+  const upcoming = sorted.filter((event) => safeDate(event.date) >= todayUtc);
   byId("event-count").textContent = String(sorted.length);
   byId("upcoming-count").textContent = String(upcoming.length);
   byId("past-count").textContent = String(sorted.length - upcoming.length);
@@ -95,8 +99,9 @@ function renderEvents(events) {
       : isLive
         ? '<span class="live-badge" role="status"><span class="live-dot" aria-hidden="true"></span>LIVE NOW</span>'
         : "";
-    const link = event.url
-      ? `<a class="event-link" href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer">Event details ↗</a>`
+    const destination = event.fight_card_url || event.url;
+    const link = destination
+      ? `<a class="event-link" href="${escapeHtml(destination)}" target="_blank" rel="noopener noreferrer">Fight Card ↗</a>`
       : "";
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
