@@ -390,6 +390,7 @@ def scrape() -> list[dict]:
         print(f"DEBUG page title: {soup.title.get_text(' ', strip=True) if soup.title else 'missing'}")
         print(f"DEBUG date-like text: {[m.group(0) for m in DATE_RE.finditer(soup.get_text(' ', strip=True))][:20]}")
         print(f"DEBUG headings: {[(tag.name, clean_heading(tag)) for tag in soup.find_all(['h1', 'h2', 'h3', 'h4'])][:40]}")
+        print(f"DEBUG event links: {[(a.get('href'), a.get_text(' ', strip=True), a.parent.get_text(' ', strip=True)[:300]) for a in soup.select('a[href*="/events/"]')][:30]}")
     print(f"{SOURCE_URL}: {len(events)} GLORY event listings parsed")
     if not events:
         raise RuntimeError("No GLORY event listings were parsed; keeping last known data.")
