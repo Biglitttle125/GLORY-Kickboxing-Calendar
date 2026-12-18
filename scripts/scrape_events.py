@@ -481,6 +481,21 @@ def scrape() -> list[dict]:
             ]
             print(f"Watch page headings: {headings}")
             print(f"Watch page event links: {event_links}")
+            for heading in watch_soup.find_all("h2"):
+                for parent in heading.parents:
+                    if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
+                        break
+                    candidate_text = re.sub(r"\\s+", " ", parent.get_text(" ", strip=True))
+                    candidate_date = DATE_RE.search(candidate_text)
+                    if candidate_date:
+                        print(
+                            f"Watch candidate: {clean_heading(heading)!r}; "
+                            f"parent={parent.name}.{parent.get('class')}; "
+                            f"date={candidate_date.group(0)!r}; "
+                            f"text={candidate_text[:500]!r}; "
+                            f"h2s={[clean_heading(x) for x in parent.find_all('h2')]}"
+                        )
+                        break
         enriched = enrich_events_from_watch(events, watch_events)
         print(f"{WATCH_URL}: {len(watch_events)} listings parsed; {enriched} events enriched")
     except requests.RequestException as exc:
