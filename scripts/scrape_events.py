@@ -130,6 +130,22 @@ def event_details_url(heading: Tag, source_url: str, card: Tag | None = None) ->
     return None
 
 
+def fight_card_url(card: Tag, source_url: str) -> str | None:
+    """Find the explicit Fight Card button destination on an Events archive card."""
+    for link in card.find_all("a", href=True):
+        label = re.sub(r"\\s+", " ", link.get_text(" ", strip=True)).strip().casefold()
+        if "fight card" not in label:
+            continue
+        candidate = urljoin(source_url, str(link["href"]))
+        parsed = urlparse(candidate)
+        if (
+            parsed.scheme in {"http", "https"}
+            and parsed.hostname == "glorykickboxing.com"
+            and re.search(r"/events/[^/]+", parsed.path, re.I)
+        ):
+            return candidate
+    return None
+
 def event_image_url(heading: Tag, card: Tag, source_url: str) -> str | None:
     """Extract the event artwork, preferring an image inside the heading block."""
     heading_block = heading.find_parent(
@@ -209,6 +225,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
                 "city": "",
                 "country": "",
                 "url": event_url,
+                "fight_card_url": fight_card_url(card, source_url) or event_url,
                 "image": event_image_url(link, card, source_url),
                 "description": "Event information retrieved from GLORY's official Events page.",
                 "source": source_url,
