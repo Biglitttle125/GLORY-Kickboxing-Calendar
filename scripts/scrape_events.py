@@ -433,7 +433,6 @@ def fetch_additional_fights(event_url: str) -> list[dict]:
 def scrape() -> list[dict]:
     soup = fetch_rendered(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
-    if not events:
     print(f"{SOURCE_URL}: {len(events)} GLORY event listings parsed")
     if not events:
         raise RuntimeError("No GLORY event listings were parsed; keeping last known data.")
