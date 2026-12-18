@@ -33,6 +33,24 @@ def fetch(url: str) -> BeautifulSoup:
     return BeautifulSoup(response.text, "html.parser")
 
 
+def fetch_rendered(url: str) -> BeautifulSoup:
+    """Load the Events archive in a real browser because its listings are JS-rendered."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(user_agent=HEADERS["User-Agent"], locale="en-US")
+        try:
+            page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            page.wait_for_timeout(7000)
+            print(f"DEBUG browser URL: {page.url}")
+            print(f"DEBUG browser body: {page.locator('body').inner_text()[:1200]}")
+            print(f"DEBUG browser event links: {page.locator('a').evaluate_all('(els) => els.map(a => [a.href, a.innerText]).filter(x => x[0].includes(\'/events/\')).slice(0, 40)')}")
+            return BeautifulSoup(page.content(), "html.parser")
+        finally:
+            browser.close()
+
+
 def slug(value: str) -> str:
     value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
@@ -384,7 +402,7 @@ def fetch_additional_fights(event_url: str) -> list[dict]:
     return []
 
 def scrape() -> list[dict]:
-    soup = fetch(SOURCE_URL)
+    soup = fetch_rendered(SOURCE_URL)
     events = parse_page(soup, SOURCE_URL)
     if not events:
         print(f"DEBUG page title: {soup.title.get_text(' ', strip=True) if soup.title else 'missing'}")
