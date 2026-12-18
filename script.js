@@ -53,6 +53,11 @@ function renderEvents(events) {
     b.date.localeCompare(a.date) || a.id.localeCompare(b.id)
   );
   const upcoming = sorted.filter((event) => safeDate(event.date) >= todayUtc);
+  const latestEvent = sorted[0] || null;
+  const upcomingEvents = upcoming.filter((event) => event !== latestEvent);
+  const previousEvents = sorted.filter((event) =>
+    safeDate(event.date) < todayUtc && event !== latestEvent
+  );
   byId("event-count").textContent = String(sorted.length);
   byId("upcoming-count").textContent = String(upcoming.length);
   byId("past-count").textContent = String(sorted.length - upcoming.length);
@@ -63,7 +68,10 @@ function renderEvents(events) {
     return;
   }
 
-  byId("event-list").innerHTML = sorted.map((event) => {
+  const renderGroup = (title, groupEvents, isLatest = false) => {
+    if (!groupEvents.length) return "";
+    const heading = `<div class="event-group-heading${isLatest ? " latest-group-heading" : ""}"><h3>${title}</h3><span>${groupEvents.length} ${groupEvents.length === 1 ? "event" : "events"}</span></div>`;
+    const cards = groupEvents.map((event) => {
     const date = safeDate(event.date);
     const month = new Intl.DateTimeFormat(undefined, {month:"short", timeZone:"UTC"}).format(date);
     const day = new Intl.DateTimeFormat(undefined, {day:"2-digit", timeZone:"UTC"}).format(date);
@@ -101,13 +109,21 @@ function renderEvents(events) {
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
       : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
-    return `<article class="event-card${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
+    const latestBadge = isLatest ? '<span class="latest-badge">LATEST</span>' : "";
+    return `<article class="event-card${isLatest ? " is-latest" : ""}${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
-      <div class="event-info"><h3>${escapeHtml(event.name)} ${liveBadge}</h3>${venueMeta}${timeMeta}</div>
+      <div class="event-info"><h3>${escapeHtml(event.name)} ${latestBadge} ${liveBadge}</h3>${venueMeta}${timeMeta}</div>
       ${link}
     </article>`;
-  }).join("");
+    }).join("");
+    return heading + cards;
+  };
+
+  byId("event-list").innerHTML =
+    renderGroup("Upcoming events", upcomingEvents) +
+    renderGroup("Latest event", latestEvent ? [latestEvent] : [], true) +
+    renderGroup("Previous events", previousEvents);
 }
 
 async function init() {
