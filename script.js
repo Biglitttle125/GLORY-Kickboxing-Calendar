@@ -48,12 +48,10 @@ function renderEvents(events) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const todayUtc = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
-  const sorted = [...events].sort((a, b) => {
-    const aEnded = safeDate(a.date) < todayUtc;
-    const bEnded = safeDate(b.date) < todayUtc;
-    if (aEnded !== bEnded) return Number(aEnded) - Number(bEnded);
-    return a.date.localeCompare(b.date);
-  });
+  // Keep the complete event list in chronological order, oldest first.
+  const sorted = [...events].sort((a, b) =>
+    a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
+  );
   const upcoming = sorted.filter((event) => safeDate(event.date) >= todayUtc);
   byId("event-count").textContent = String(sorted.length);
   byId("upcoming-count").textContent = String(upcoming.length);
