@@ -53,11 +53,10 @@ function renderEvents(events) {
     b.date.localeCompare(a.date) || a.id.localeCompare(b.id)
   );
   const upcoming = sorted.filter((event) => safeDate(event.date) >= todayUtc);
-  const latestEvent = sorted[0] || null;
+  // "Latest event" means the next event on the calendar: the earliest upcoming date.
+  const latestEvent = upcoming.length ? upcoming[upcoming.length - 1] : null;
   const upcomingEvents = upcoming.filter((event) => event !== latestEvent);
-  const previousEvents = sorted.filter((event) =>
-    safeDate(event.date) < todayUtc && event !== latestEvent
-  );
+  const previousEvents = sorted.filter((event) => safeDate(event.date) < todayUtc);
   byId("event-count").textContent = String(sorted.length);
   byId("upcoming-count").textContent = String(upcoming.length);
   byId("past-count").textContent = String(sorted.length - upcoming.length);
