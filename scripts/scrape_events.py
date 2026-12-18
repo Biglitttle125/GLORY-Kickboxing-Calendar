@@ -238,7 +238,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             continue
         venue = re.split(r"\\b(?:Tickets|Ticket resale|Watch|Fight Card|Coming Soon)\\b", text[match.end():heading_position], maxsplit=1, flags=re.I)[0]
         venue = re.sub(r"\\s+", " ", venue).strip(" ·|")
-        event_url = event_details_url(heading, source_url, card)
+        event_url = event_details_url(heading, source_url)
         if not venue or not event_url or len(name) > 140:
             continue
         event_slug = urlparse(event_url).path.rstrip("/").split("/")[-1]
