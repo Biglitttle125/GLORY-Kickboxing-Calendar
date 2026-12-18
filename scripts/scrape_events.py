@@ -482,6 +482,14 @@ def scrape() -> list[dict]:
             print(f"Watch page headings: {headings}")
             print(f"Watch page event links: {event_links}")
             for heading in watch_soup.find_all("h2"):
+                if "vs" in clean_heading(heading).casefold():
+                    result = event_card_for(heading)
+                    print(f"Watch parse candidate {clean_heading(heading)!r}: {result is not None}")
+                    if result:
+                        card, match = result
+                        print(f"Watch candidate card: {card.name}.{card.get('class')} text={card.get_text(' ', strip=True)!r}")
+                        print(f"Watch candidate URL: {event_details_url(heading, WATCH_URL, card)}")
+            for heading in watch_soup.find_all("h2"):
                 for parent in heading.parents:
                     if not isinstance(parent, Tag) or parent.name in {"body", "html"}:
                         break
