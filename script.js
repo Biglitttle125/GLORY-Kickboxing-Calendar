@@ -101,7 +101,7 @@ function renderEvents(events) {
         : "";
     const destination = event.fight_card_url || event.url;
     const link = destination
-      ? `<a class="event-link" href="${escapeHtml(destination)}" target="_blank" rel="noopener noreferrer">Fight Card ↗</a>`
+      ? `<a class="event-link" href="${escapeHtml(destination)}" target="_blank" rel="noopener noreferrer">Event Details ↗</a>`
       : "";
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
