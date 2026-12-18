@@ -107,6 +107,43 @@ class GloryScraperTests(unittest.TestCase):
         self.assertEqual(events[0]["url"], "https://glorykickboxing.com/events/collision-10")
 
 
+    def test_parses_upcoming_and_past_events_archive_cards(self):
+        html = """
+        <section class="events">
+          <div class="card red event-card">
+            <div class="left-side">
+              <a class="heading" href="/events/glory-rivals-7">
+                <img src="https://glory.pinkyellow.network/assets/r7.png">
+                <div class="info"><span>Jan 16, 2027</span><span>Topsportcentrum</span></div>
+              </a>
+              <h2>Smaili vs Afakir Smaili vs Afakir</h2>
+            </div>
+          </div>
+        </section>
+        <section class="past-events">
+          <div class="card gold event-card multiple">
+            <div class="left-wrapper">
+              <a class="heading" href="/events/collision-10">
+                <img src="https://glory.pinkyellow.network/assets/c10-web.png">
+                <span class="info">Dec 12, 2026</span>
+              </a>
+              <div class="title"><h2>Heavyweight World Title Fight</h2></div>
+            </div>
+          </div>
+        </section>
+        """
+        events = scraper.parse_page(BeautifulSoup(html, "html.parser"), scraper.SOURCE_URL)
+        self.assertEqual(len(events), 2)
+        upcoming = next(event for event in events if event["event_title"] == "GLORY RIVALS 7")
+        past = next(event for event in events if event["event_title"] == "COLLISION 10")
+        self.assertEqual(upcoming["name"], "Smaili vs Afakir")
+        self.assertEqual(upcoming["date"], "2027-01-16")
+        self.assertEqual(upcoming["venue"], "Topsportcentrum")
+        self.assertEqual(upcoming["image"], "https://glory.pinkyellow.network/assets/r7.png")
+        self.assertEqual(past["date"], "2026-12-12")
+        self.assertTrue(past["_use_first_bout_as_name"])
+        self.assertEqual(past["url"], "https://glorykickboxing.com/events/collision-10")
+
     def test_extracts_all_fights_and_rankings_from_event_page(self):
         html = """
         <section id="main-card">
