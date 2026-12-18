@@ -474,8 +474,13 @@ def scrape() -> list[dict]:
         watch_soup = fetch_rendered(WATCH_URL)
         watch_events = parse_page(watch_soup, WATCH_URL)
         if not watch_events:
-            print(f"Watch page headings: {[(tag.name, clean_heading(tag)) for tag in watch_soup.find_all(['h1', 'h2', 'h3'])][:30]}")
-            print(f"Watch page event links: {[(a.get('href'), a.get_text(' ', strip=True), a.parent.get_text(' ', strip=True)[:240]) for a in watch_soup.select('a[href*='/events/']')][:20]}")
+            headings = [(tag.name, clean_heading(tag)) for tag in watch_soup.find_all(["h1", "h2", "h3"])][:30]
+            event_links = [
+                (a.get("href"), a.get_text(" ", strip=True), a.parent.get_text(" ", strip=True)[:240])
+                for a in watch_soup.select("a[href*='/events/']")[:20]
+            ]
+            print(f"Watch page headings: {headings}")
+            print(f"Watch page event links: {event_links}")
         enriched = enrich_events_from_watch(events, watch_events)
         print(f"{WATCH_URL}: {len(watch_events)} listings parsed; {enriched} events enriched")
     except requests.RequestException as exc:
