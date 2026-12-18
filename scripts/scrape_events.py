@@ -248,7 +248,7 @@ def parse_page(soup: BeautifulSoup, source_url: str) -> list[dict]:
             "image": event_image_url(link, card, source_url),
             "description": "Event information retrieved from GLORY's official Events page.",
             "source": source_url,
-            "_use_first_bout_as_name": bool(card.select_one(".left-wrapper")),
+            "_use_first_bout_as_name": "left-wrapper" in (card.get("class") or []) or bool(card.select_one(".left-wrapper")),
         }
         found[event_url] = item
 
