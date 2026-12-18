@@ -107,6 +107,45 @@ class GloryScraperTests(unittest.TestCase):
         self.assertEqual(events[0]["url"], "https://glorykickboxing.com/events/collision-10")
 
 
+    def test_enriches_events_with_matching_watch_venue_and_start_time(self):
+        events = [
+            {
+                "url": "https://glorykickboxing.com/events/glory-rivals-7",
+                "venue": "",
+                "start": None,
+                "timezone": None,
+            },
+            {
+                "url": "https://glorykickboxing.com/events/collision-10",
+                "venue": "Original venue",
+                "start": None,
+                "timezone": None,
+            },
+        ]
+        watch_events = [
+            {
+                "url": "https://glorykickboxing.com/events/glory-rivals-7",
+                "venue": "Topsportcentrum",
+                "start": "17:00",
+                "timezone": "UTC",
+            },
+            {
+                "url": "https://glorykickboxing.com/events/unlisted-event",
+                "venue": "Do not copy",
+                "start": "18:00",
+                "timezone": "UTC",
+            },
+        ]
+
+        enriched = scraper.enrich_events_from_watch(events, watch_events)
+
+        self.assertEqual(enriched, 1)
+        self.assertEqual(events[0]["venue"], "Topsportcentrum")
+        self.assertEqual(events[0]["start"], "17:00")
+        self.assertEqual(events[0]["timezone"], "UTC")
+        self.assertEqual(events[1]["venue"], "Original venue")
+        self.assertIsNone(events[1]["start"])
+
     def test_parses_upcoming_and_past_events_archive_cards(self):
         html = """
         <section class="events">
