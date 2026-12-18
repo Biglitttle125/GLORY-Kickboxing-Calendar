@@ -45,7 +45,8 @@ def fetch_rendered(url: str) -> BeautifulSoup:
             page.wait_for_timeout(7000)
             print(f"DEBUG browser URL: {page.url}")
             print(f"DEBUG browser body: {page.locator('body').inner_text()[:1200]}")
-            print(f"DEBUG browser event links: {page.locator('a').evaluate_all('(els) => els.map(a => [a.href, a.innerText]).filter(x => x[0].includes(\'/events/\')).slice(0, 40)')}")
+            print(f"DEBUG browser headings: {page.locator('h1,h2,h3,h4,h5').evaluate_all('(els) => els.map(e => [e.tagName, e.className, e.innerText]).slice(0, 80)')}")
+            print(f"DEBUG browser event cards: {page.locator('a[href*="/events/"]').evaluate_all('(els) => els.map(a => [a.href, a.innerText, a.parentElement.outerHTML.slice(0, 1200)]).slice(0, 30)')}")
             return BeautifulSoup(page.content(), "html.parser")
         finally:
             browser.close()
