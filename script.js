@@ -67,7 +67,7 @@ function renderEvents(events) {
     return;
   }
 
-  const renderGroup = (title, groupEvents, isLatest = false) => {
+  const renderGroup = (title, groupEvents, isLatest = false, isUpcoming = false) => {
     if (!groupEvents.length) return "";
     const heading = `<div class="event-group-heading${isLatest ? " latest-group-heading" : ""}"><h3>${title}</h3><span>${groupEvents.length} ${groupEvents.length === 1 ? "event" : "events"}</span></div>`;
     const cards = groupEvents.map((event) => {
@@ -108,11 +108,11 @@ function renderEvents(events) {
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
       : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
-    const latestBadge = isLatest ? '<span class="latest-badge">LATEST</span>' : "";
+    const latestBadge = isLatest ? '<span class="latest-badge">LATEST</span>' : "";\n    const upcomingBadge = isUpcoming && !isLive ? '<span class="upcoming-badge">UPCOMING</span>' : "";
     return `<article class="event-card${isLatest ? " is-latest" : ""}${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
-      <div class="event-info"><h3>${escapeHtml(event.name)} ${latestBadge} ${liveBadge}</h3>${venueMeta}${timeMeta}</div>
+      <div class="event-info"><h3>${escapeHtml(event.name)} ${latestBadge} ${upcomingBadge} ${liveBadge}</h3>${venueMeta}${timeMeta}</div>
       ${link}
     </article>`;
     }).join("");
@@ -120,7 +120,7 @@ function renderEvents(events) {
   };
 
   byId("event-list").innerHTML =
-    renderGroup("Upcoming events", upcomingEvents) +
+    renderGroup("Upcoming events", upcomingEvents, false, true) +
     renderGroup("Latest event", latestEvent ? [latestEvent] : [], true) +
     renderGroup("Previous events", previousEvents);
 }
