@@ -108,7 +108,7 @@ function renderEvents(events) {
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
       : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
-    const latestBadge = isLatest ? '<span class="latest-badge">LATEST</span>' : "";
+    const latestBadge = isLatest && !isLive ? '<span class="latest-badge">LATEST</span>' : "";
     const upcomingBadge = isUpcoming && !isLive ? '<span class="upcoming-badge">UPCOMING</span>' : "";
     return `<article class="event-card${isLatest ? " is-latest" : ""}${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
