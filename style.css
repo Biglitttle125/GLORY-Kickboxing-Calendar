@@ -94,3 +94,7 @@ footer{border-top:1px solid var(--line);padding:22px 24px;display:flex;justify-c
 .event-card.is-latest{border-color:rgba(139,124,255,.48);background:linear-gradient(110deg,rgba(139,124,255,.10),transparent 72%),var(--panel)}
 .event-card.is-latest:hover{border-color:rgba(163,151,255,.75)}
 .latest-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid rgba(139,124,255,.42);border-radius:999px;background:rgba(139,124,255,.13);color:var(--purple-hover);font-size:9px;font-weight:800;letter-spacing:.1em;line-height:1.5;white-space:nowrap;vertical-align:middle}
+
+
+/* Upcoming event indicator */
+.upcoming-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid rgba(56,189,248,.34);border-radius:999px;background:rgba(56,189,248,.10);color:#7dd3fc;font-size:9px;font-weight:800;letter-spacing:.09em;line-height:1.5;white-space:nowrap;vertical-align:middle}
