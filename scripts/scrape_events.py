@@ -527,8 +527,21 @@ def scrape() -> list[dict]:
         print(f"Watch-page enrichment unavailable; keeping Events-page details: {exc}")
 
     for event in events:
-        detail_soup = fetch(event["url"])
-        fights = parse_fight_card(detail_soup)
+        try:
+            detail_soup = fetch(event["url"])
+        except requests.RequestException as exc:
+            # The Events archive remains the source of truth for the listing.
+            # A missing/unavailable detail page should only omit that event's
+            # fight-card enrichment, not prevent the calendar from publishing.
+            print(
+                f"Event details unavailable for {event['event_title']} "
+                f"({event['url']}): {exc}",
+                file=sys.stderr,
+            )
+            fights = []
+        else:
+            fights = parse_fight_card(detail_soup)
+
         additional_fights = fetch_additional_fights(event["url"])
         known_matchups = {
             (fight["fighter1"].casefold(), fight["fighter2"].casefold())
