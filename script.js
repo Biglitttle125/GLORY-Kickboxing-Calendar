@@ -108,12 +108,16 @@ function renderEvents(events) {
     const artwork = event.image
       ? `<div class="event-artwork"><img src="${escapeHtml(event.image)}" alt="${escapeHtml(event.name)} event artwork" loading="lazy"></div>`
       : '<div class="event-artwork event-artwork-placeholder" aria-hidden="true"><span>GLORY</span></div>';
+    const mainFight = Array.isArray(event.fight_card) && event.fight_card.length ? event.fight_card[0] : null;
+    const mainFightNames = mainFight
+      ? `<p class="event-fighters">${escapeHtml(mainFight.fighter1)} vs. ${escapeHtml(mainFight.fighter2)}</p>`
+      : "";
     const latestBadge = isLatest && !isLive ? '<span class="latest-badge">LATEST</span>' : "";
     const upcomingBadge = isUpcoming && !isLive ? '<span class="upcoming-badge">UPCOMING</span>' : "";
     return `<article class="event-card${isLatest ? " is-latest" : ""}${isLive ? " is-live" : isEnded ? " is-ended" : ""}">
       <div class="event-date"><span class="month">${escapeHtml(month)}</span><span class="day">${escapeHtml(day)}</span><span class="year">${year}</span></div>
       ${artwork}
-      <div class="event-info"><h3>${escapeHtml(event.name)} ${latestBadge} ${upcomingBadge} ${liveBadge}</h3>${venueMeta}${timeMeta}</div>
+      <div class="event-info"><h3>${escapeHtml(event.name)} ${latestBadge} ${upcomingBadge} ${liveBadge}</h3>${mainFightNames}${venueMeta}${timeMeta}</div>
       ${link}
     </article>`;
     }).join("");
