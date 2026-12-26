@@ -111,7 +111,7 @@ function renderEvents(events) {
     const mainFight = Array.isArray(event.fight_card) && event.fight_card.length ? event.fight_card[0] : null;
     const normalizeFightText = (value) => String(value || "")
       .toLowerCase()
-      .replace(/\\bvs\\.?\\b/g, "")
+      .replace(/\bvs\.?\b/g, "")
       .replace(/[^a-z0-9]/g, "");
     const eventNameKey = normalizeFightText(event.name);
     const matchupKey = mainFight
