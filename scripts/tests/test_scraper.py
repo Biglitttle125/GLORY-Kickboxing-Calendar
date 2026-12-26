@@ -201,7 +201,8 @@ class GloryScraperTests(unittest.TestCase):
         self.assertEqual(upcoming["venue"], "Topsportcentrum")
         self.assertEqual(upcoming["image"], "https://glory.pinkyellow.network/assets/r7.png")
         self.assertEqual(past["date"], "2026-12-12")
-        self.assertTrue(past["_use_first_bout_as_name"])
+        self.assertEqual(past["name"], "Heavyweight World Title Fight")
+        self.assertNotIn("_use_first_bout_as_name", past)
         self.assertEqual(past["url"], "https://glorykickboxing.com/events/collision-10")
 
     def test_parses_past_events_with_a_different_wrapper_class(self):
