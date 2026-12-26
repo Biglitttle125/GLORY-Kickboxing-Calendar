@@ -320,6 +320,41 @@ class GloryScraperTests(unittest.TestCase):
         self.assertEqual(fights[1]["title"], "Welterweight Reserve Fight")
 
 
+    def test_missing_event_detail_page_keeps_event_in_calendar(self):
+        event = {
+            "id": "glory-2026-09-05-kwasi-vs-hristov",
+            "event_title": "GLORY 109",
+            "name": "Kwasi vs Hristov",
+            "date": "2026-09-05",
+            "start": None,
+            "timezone": None,
+            "venue": "TBC",
+            "url": "https://glorykickboxing.com/events/glory-109",
+            "description": "Event information retrieved from GLORY's official Events page.",
+            "source": scraper.SOURCE_URL,
+        }
+        empty_soup = BeautifulSoup("<html></html>", "html.parser")
+        with (
+            patch.object(scraper, "fetch_rendered", return_value=empty_soup),
+            patch.object(scraper, "parse_page", side_effect=[[event], []]),
+            patch.object(
+                scraper,
+                "fetch",
+                side_effect=scraper.requests.HTTPError("404 Client Error"),
+            ),
+            patch.object(scraper, "fetch_additional_fights", return_value=[]),
+        ):
+            events = scraper.scrape()
+
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["event_title"], "GLORY 109")
+        self.assertEqual(events[0]["name"], "Kwasi vs Hristov")
+        self.assertEqual(events[0]["fight_card"], [])
+        self.assertEqual(
+            events[0]["description"],
+            "Event information retrieved from GLORY's official Events page.",
+        )
+
     def test_optional_fight_card_announcement_failure_does_not_abort(self):
         with patch.object(
             scraper,
